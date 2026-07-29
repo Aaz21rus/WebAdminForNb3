@@ -1,0 +1,59 @@
+import 'vuetify/styles'
+import '@mdi/font/css/materialdesignicons.css'
+import { createVuetify } from 'vuetify'
+import * as components from 'vuetify/components'
+import * as directives from 'vuetify/directives'
+import type { ThemeDefinition } from 'vuetify'
+
+const lightTheme: ThemeDefinition = {
+  dark: false,
+  colors: {
+    primary: '#1976D2',
+    secondary: '#424242',
+    accent: '#82B1FF',
+    error: '#FF5252',
+    info: '#2196F3',
+    success: '#4CAF50',
+    warning: '#FFC107',
+    background: '#FFFFFF',
+    surface: '#FFFFFF',
+  },
+}
+
+const darkTheme: ThemeDefinition = {
+  dark: true,
+  colors: {
+    primary: '#2196F3',
+    secondary: '#757575',
+    accent: '#FF4081',
+    error: '#FF5252',
+    info: '#2196F3',
+    success: '#4CAF50',
+    warning: '#FFC107',
+    background: '#121212',
+    surface: '#1E1E1E',
+  },
+}
+
+export default createVuetify({
+  components,
+  directives,
+  theme: {
+    defaultTheme: 'light',
+    themes: {
+      light: lightTheme,
+      dark: darkTheme,
+    },
+  },
+  defaults: {
+    VBtn: {
+      variant: 'text',
+    },
+    VCard: {
+      elevation: 2,
+    },
+    VDialog: {
+      persistent: true,
+    },
+  },
+})

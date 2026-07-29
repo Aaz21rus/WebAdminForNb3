@@ -1,0 +1,297 @@
+import { defineStore } from 'pinia'
+import { ref, computed } from 'vue'
+import { useRouter } from 'vue-router'
+import * as api from '@/api/client'
+import type { DBListResponse, MenuNode, Table } from '@/types'
+
+export const useAppStore = defineStore('app', () => {
+  const router = useRouter()
+
+  const token = ref<string | null>(sessionStorage.getItem('authToken'))
+  const guid = ref<string>('')
+  const dblist = ref<DBListResponse['list']>([])
+  const trial = ref<boolean>(false)
+  const menuList = ref<MenuNode[]>([])
+  const loading = ref<boolean>(false)
+  const dark = ref<boolean>(false)
+  const activeDb = ref<any>(null)
+  const serverVersion = ref<string>('')
+  const globalError = ref<string>('')
+  const queryNumber = ref<number>(0)
+  const isRunningQuery = ref<boolean>(false)
+  const lastIdconnect = ref<number | null>(null)
+  const lastQueryNumber = ref<number>(0)
+
+  // Сырые данные
+  const rawTablesByPort: Record<number, any[]> = {}
+  const rawIndexesByPort: Record<number, any[]> = {}
+
+  const isAuthenticated = computed(() => !!token.value)
+  const hasGuid = computed(() => !!guid.value)
+  const runningDbs = computed(() => dblist.value.filter(db => db.run))
+
+  // Вкладки
+  interface TabItem {
+    id: number
+    name: string
+    query: string
+    resultMulti: any[]
+    error: string
+    status: string
+    idconnect: number | null
+    active: boolean
+  }
+  let tabIdCounter = 1
+  const tabs = ref<TabItem[]>([
+    { id: 0, name: 'Query 1', query: '', resultMulti: [], error: '', status: '', idconnect: null, active: true }
+  ])
+  const activeTab = computed(() => tabs.value.find(t => t.active) || tabs.value[0])
+
+  // Auth
+  async function login(loginName: string, password: string): Promise<string | null> {
+    loading.value = true
+    try {
+      const response = await api.login(loginName, password)
+      if (response.err > 0) return response.msg || 'Login failed'
+      if (response.token) {
+        token.value = response.token
+        sessionStorage.setItem('authToken', response.token)
+      }
+      return null
+    } catch (error: any) {
+      if (error.message === 'Network Error') {
+        return 'The connection is lost. Try running the query again or contact your administrator.'
+      }
+      return error.message || 'Unknown error'
+    } finally {
+      loading.value = false
+    }
+  }
+
+  // DB list
+  async function loadDBList(): Promise<void> {
+    if (!token.value) return
+    loading.value = true
+    try {
+      const response = await api.loadDBList(token.value)
+      if (response.err) return
+      guid.value = response.guid
+      trial.value = response.trial
+      dblist.value = response.list
+      buildMenuStructure()
+    } catch (error) {
+      console.error('[Store] Failed to load DB list:', error)
+    } finally {
+      loading.value = false
+    }
+  }
+
+  function buildMenuStructure(): void {
+    menuList.value = dblist.value.map((db) => ({
+      name: db.dbname, y: 1, expanded: false, type: 'lvl1' as const,
+      expandedY: 2, choseEl: false, run: db.run, port: db.port, dbpath: db.dbpath,
+    }))
+  }
+
+  // Load tables
+  async function loadDbTables(dbPort: number): Promise<void> {
+    if (!guid.value || !token.value) return
+    loading.value = true
+    try {
+      const response = await api.loadTables(dbPort, guid.value, token.value)
+      if (response.err) {
+        console.error('[Store] loadDbTables error:', response.err, response.msg)
+        return
+      }
+      if (response.version) serverVersion.value = response.version
+      updateMenuForDb(dbPort, response.data, response.indexes)
+    } catch (error) {
+      console.error('[Store] Failed to load tables:', error)
+    } finally {
+      loading.value = false
+    }
+  }
+
+  function updateMenuForDb(dbPort: number, tables: Table[], indexes: { name: string; table: string; fields: string[] }[]): void {
+    const dbMenu = menuList.value.find((m: MenuNode) => m.port === dbPort)
+    if (!dbMenu) return
+
+    const enhancedTables = tables.map((td) => {
+      const tableIndexes = indexes.filter((idx: any) => idx.table === td.tablename)
+      return {
+        tablename: td.tablename, type: td.type, owner: td.owner,
+        fields: td.fields,
+        _parentPort: dbPort,
+        _y: 1, _expandedY: 3, _type: 'lvl3',
+        _expanded: false, _columnsExpanded: false, _indicesExpanded: false,
+        _columnsExpandedY: (td.fields?.length || 0) + 1,
+        _indicesExpandedY: tableIndexes.length + 1,
+        _indexes: tableIndexes.length > 0 ? tableIndexes : undefined,
+      }
+    })
+
+    rawTablesByPort[dbPort] = enhancedTables
+    rawIndexesByPort[dbPort] = indexes
+    ;(dbMenu as any)._tablesExpanded = true
+  }
+
+  // Tabs
+  function createTab(): void {
+    let maxNum = 0
+    for (const t of tabs.value) {
+      const match = t.name.match(/^Query (\d+)$/)
+      if (match && match[1]) {
+        const num = parseInt(match[1], 10)
+        if (!isNaN(num) && num > maxNum) maxNum = num
+      }
+    }
+    const nextNum = maxNum + 1
+    tabs.value.forEach(t => t.active = false)
+    const newTab: TabItem = {
+      id: tabIdCounter++, name: `Query ${nextNum}`,
+      query: '', resultMulti: [], error: '', status: '', idconnect: null, active: true,
+    }
+    if (guid.value && token.value) {
+      api.createIdconnect(guid.value, token.value).then(resp => {
+        if (!resp.err && resp.idconnect !== undefined) newTab.idconnect = resp.idconnect
+      }).catch(() => {})
+    }
+    tabs.value.push(newTab)
+  }
+
+  function closeTab(id: number): void {
+    const idx = tabs.value.findIndex(t => t.id === id)
+    if (idx === -1) return
+    const wasActive = tabs.value[idx]!.active
+    const idconn = tabs.value[idx]!.idconnect
+    tabs.value.splice(idx, 1)
+    if (idconn !== null && guid.value && token.value) {
+      api.closeIdconnect([idconn], guid.value, token.value).catch(() => {})
+    }
+    if (tabs.value.length === 0) {
+      createTab()
+      return
+    }
+    if (wasActive) {
+      const newIdx = Math.min(idx, tabs.value.length - 1)
+      tabs.value[newIdx]!.active = true
+    }
+  }
+
+  // SQL query
+  async function executeCurrentQuery(): Promise<void> {
+    const tab = activeTab.value
+    if (!tab || !activeDb.value || !guid.value || !token.value) return
+    if (tab.idconnect === null) {
+      if (guid.value && token.value) {
+        try {
+          const resp = await api.createIdconnect(guid.value, token.value)
+          if (!resp.err && resp.idconnect !== undefined) tab.idconnect = resp.idconnect
+        } catch {}
+      }
+      if (tab.idconnect === null) return
+    }
+    isRunningQuery.value = true
+    queryNumber.value++
+    tab.status = 'running'
+    const currentQueryNumber = queryNumber.value
+
+    lastIdconnect.value = tab.idconnect
+    lastQueryNumber.value = currentQueryNumber
+
+    try {
+      const results = await api.executeSQL(
+        activeDb.value.port, tab.query,
+        tab.idconnect, guid.value, token.value, currentQueryNumber,
+      )
+      if (currentQueryNumber !== queryNumber.value) return
+
+      // Сохраняем сырые ответы сервера в resultMulti
+      tab.resultMulti = results || []
+      const last = results[results.length - 1]
+      tab.status = last?.ready === 1 ? 'Successfully finished' : ''
+      tab.error = last?.err ? last.msg || 'Error' : ''
+
+      if (last && last.ready === 0) {
+        await pollStatus(tab, currentQueryNumber)
+      } else if (last?.ready === 1) {
+        // Grid сам загружает данные — loadGridDataForAll удалён
+      }
+    } catch (error: any) {
+      if (currentQueryNumber === queryNumber.value) {
+        tab.status = ''
+        tab.error = error.message || 'Query failed'
+        setGlobalError(error.message || 'Query failed')
+      }
+    } finally {
+      if (currentQueryNumber === queryNumber.value) {
+        isRunningQuery.value = false
+      }
+    }
+  }
+
+  async function pollStatus(tab: TabItem, queryNum: number): Promise<void> {
+    while (queryNum === queryNumber.value && isRunningQuery.value) {
+      await new Promise(resolve => setTimeout(resolve, 500))
+      if (queryNum !== queryNumber.value) return
+      const status = await api.checkStatus(tab.idconnect!, guid.value, token.value!, queryNum)
+      if (queryNum !== queryNumber.value) return
+
+      // Обновляем resultMulti новыми данными от сервера
+      tab.resultMulti = status || []
+      const last = status[status.length - 1]
+      tab.error = last?.err ? last.msg || 'Error' : ''
+
+      if (last?.ready === 1) {
+        tab.status = 'Successfully finished'
+        tab.error = ''
+        // Загружаем данные для каждого SQL-запроса
+        // Grid сам загружает данные — loadGridDataForAll удалён
+        return
+      }
+      // Останавливаем polling при ошибке
+      if (last?.err) {
+        tab.status = ''
+        isRunningQuery.value = false
+        return
+      }
+    }
+  }
+
+  function cancelQuery(): void {
+    isRunningQuery.value = false
+    const tab = activeTab.value
+    if (tab) {
+      tab.status = 'Query stopped'
+      if (tab.idconnect !== null && guid.value && token.value) {
+        api.cancelRequest(tab.idconnect, guid.value, token.value, queryNumber.value)
+      }
+    }
+  }
+  function setActiveDb(port: number): void {
+    activeDb.value = dblist.value.find(db => db.port === port) || null
+  }
+
+  function logout(): void {
+    token.value = null; guid.value = ''; dblist.value = []
+    menuList.value = []; trial.value = false
+    sessionStorage.removeItem('authToken')
+    router.push('/login')
+  }
+
+  function handleUnauthorized(): void { logout() }
+  function toggleDarkTheme(): void { dark.value = !dark.value }
+  function setGlobalError(msg: string): void { globalError.value = msg }
+  function clearGlobalError(): void { globalError.value = '' }
+
+  return {
+    token, guid, dblist, trial, menuList, loading, dark, activeDb, serverVersion, globalError,
+    rawTablesByPort, rawIndexesByPort,
+    isAuthenticated, hasGuid, runningDbs,
+    login, loadDBList, loadDbTables, logout,
+    handleUnauthorized, toggleDarkTheme, setGlobalError, clearGlobalError,
+    setActiveDb, createTab, closeTab, tabs, activeTab,
+    executeCurrentQuery, cancelQuery,
+    queryNumber, isRunningQuery, lastIdconnect, lastQueryNumber,
+  }
+})
