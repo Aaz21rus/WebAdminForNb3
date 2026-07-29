@@ -46,10 +46,7 @@
 
     <div class="v-system-bar2" :class="{ 'dark-bar2': store.dark }">
       <span :class="{ 'dark-text': store.dark }">Current database: {{ activeDbName }}</span>
-      <div v-if="pendingRequests > 0" class="loading-indicator">
-        <v-progress-circular indeterminate size="16" width="2" color="primary" class="mr-1" />
-        <span class="loading-text">Loading...</span>
-      </div>
+      
       <button class="panelbutton roundbtn play" title="Run" @click="store.executeCurrentQuery()" :disabled="!store.activeDb || !store.activeTab?.query.trim()">
         <svg version="1.1" width="16px" height="16px" viewBox="0 0 779.652 779.652" fill="green">
           <path d="M679.503,349.728L151.09,9.181C119.742-7.703,83.832-5.951,83.832,54.688v670.58c0,55.408,38.525,64.17,67.258,45.506l528.442-340.547C701.255,407.975,701.255,371.953,679.503,349.728z"/>
@@ -64,7 +61,11 @@
           <path fill-rule="evenodd" d="M7.5 8a.5.5 0 0 1 .5-.5h4a.5.5 0 0 1 0 1H8.5V12a.5.5 0 0 1-1 0V8z"/>
         </svg>
       </button>
-      <span v-if="store.activeTab?.status" class="query-status" :class="{ 'dark-text': store.dark }">{{ store.activeTab.status }}</span>
+      <div v-if="pendingRequests > 0" class="loading-indicator">
+        <v-progress-circular indeterminate size="16" width="2" color="primary" class="mr-1" />
+        <span class="loading-text">Loading...</span>
+      </div>
+      <!-- <span v-if="store.activeTab?.status" class="query-status" :class="{ 'dark-text': store.dark }">{{ store.activeTab.status }}</span> -->
     </div>
 
     <div class="panes-container">
@@ -89,20 +90,19 @@
                 <pane :size="50" :min-size="10" style="overflow: hidden;">
                   <SqlEditor v-if="store.activeTab" v-model="store.activeTab.query" style="height: 100%" />
                 </pane>
-                <pane :min-size="10">
+                <pane :size="50" :min-size="10">
                   <ResultGrid :resultMulti="store.activeTab?.resultMulti ?? []" :globalError="store.globalError"
                     :idconnect="store.activeTab?.idconnect ?? null" :dark="store.dark" style="height: 100%" />
                 </pane>
               </splitpanes>
             </div>
+            <div class="statusbar" :class="{ 'dark-bg': store.dark }">
+              <span class="statusbar-right" :class="{ 'dark-text': store.dark }">NBAdmin: 8.0.62{{ store.serverVersion ? ', NitrosBase: ' + store.serverVersion : '' }}</span>
+              <span class="statusbar-right" :class="{ 'dark-text': store.dark }">{{ store.activeTab?.status || '' }}</span>
+            </div>
           </div>
         </pane>
       </splitpanes>
-    </div>
-
-    <div class="statusbar" :class="{ 'dark-bg': store.dark }">
-      <span>NBAdmin: 8.0.62{{ store.serverVersion ? ', NitrosBase: ' + store.serverVersion : '' }}</span>
-      <span class="statusbar-right" :class="{ 'dark-text': store.dark }">{{ store.activeTab?.status || '' }}</span>
     </div>
   </v-app>
 </template>
@@ -162,8 +162,7 @@ html, body { height: 100%; margin: 0; overflow: hidden; }
 .roundbtn:hover { background-color: #ececec; border: 1px solid white; outline: none; }
 .roundbtn:focus { border: 1px solid white; outline: none; }
 .roundbtn svg { display: block; }
-.play svg { fill: green; }
-.panes-container { margin: 0; padding: 0; height: calc(100% - 30px - 40px - 28px); display: flex; width: 100%; overflow: hidden; }
+.panes-container { margin: 0; padding: 0; height: calc(100% - 30px - 40px); display: flex; width: 100%; overflow: hidden; }
 .splitpanes.default-theme .splitpanes__pane { background-color: white; color: #555; }
 .v-theme--dark .splitpanes.default-theme .splitpanes__pane { background-color: #1e1e1e !important; color: #ccc !important; }
 .v-theme--dark .default-theme.splitpanes--horizontal > .splitpanes__splitter,

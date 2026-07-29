@@ -182,6 +182,10 @@ export const useAppStore = defineStore('app', () => {
   async function executeCurrentQuery(): Promise<void> {
     const tab = activeTab.value
     if (!tab || !activeDb.value || !guid.value || !token.value) return
+    // Очищаем предыдущие ошибки и результаты перед новым запросом
+    clearGlobalError()
+    tab.error = ''
+    tab.resultMulti = []
     if (tab.idconnect === null) {
       if (guid.value && token.value) {
         try {
