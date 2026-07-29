@@ -263,14 +263,17 @@ export const useAppStore = defineStore('app', () => {
   }
 
   function cancelQuery(): void {
-    isRunningQuery.value = false
     const tab = activeTab.value
+    clearGlobalError()
     if (tab) {
+      tab.error = ''
+      tab.resultMulti = []
       tab.status = 'Query stopped'
       if (tab.idconnect !== null && guid.value && token.value) {
         api.cancelRequest(tab.idconnect, guid.value, token.value, queryNumber.value)
       }
     }
+    isRunningQuery.value = false
   }
   function setActiveDb(port: number): void {
     activeDb.value = dblist.value.find(db => db.port === port) || null
