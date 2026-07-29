@@ -96,6 +96,14 @@ export const useAppStore = defineStore('app', () => {
   // Load tables
   async function loadDbTables(dbPort: number): Promise<void> {
     if (!guid.value || !token.value) return
+    // Если БД остановлена — не отправляем cmd:8
+    const db = dblist.value.find(d => d.port === dbPort)
+    if (db && !db.run) {
+      // Просто удаляем кеш таблиц, чтобы дерево показывало БД без Tables
+      delete rawTablesByPort[dbPort]
+      delete rawIndexesByPort[dbPort]
+      return
+    }
     loading.value = true
     try {
       const response = await api.loadTables(dbPort, guid.value, token.value)

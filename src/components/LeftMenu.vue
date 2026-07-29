@@ -461,7 +461,13 @@ function clicCtxMenu(item: string) {
     case 'Refresh':
       if (el.port) {
         store.setActiveDb(el.port)
-        store.loadDbTables(el.port)
+        // Сначала обновляем список БД (чтобы получить актуальный run), потом схему таблиц
+        store.loadDBList().then(() => {
+          store.loadDbTables(el.port).then(() => {
+            rebuildVisible()
+            invalidateHeight()
+          })
+        })
       }
       break
     case 'Stop':
