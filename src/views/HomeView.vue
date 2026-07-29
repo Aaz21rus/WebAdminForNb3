@@ -6,16 +6,16 @@
           <v-btn v-bind="props" variant="text" size="small" class="menubaritem">Database</v-btn>
         </template>
         <v-list density="compact">
-          <v-list-item><v-list-item-title>Create database</v-list-item-title></v-list-item>
-          <v-list-item><v-list-item-title>Open database</v-list-item-title></v-list-item>
+          <v-list-item @click="console.log('Create database')"><v-list-item-title>Create database</v-list-item-title></v-list-item>
+          <v-list-item @click="console.log('Open database')"><v-list-item-title>Open database</v-list-item-title></v-list-item>
           <v-divider />
-          <v-list-item><v-list-item-title>Refresh</v-list-item-title></v-list-item>
-          <v-list-item><v-list-item-title>Stop</v-list-item-title></v-list-item>
-          <v-list-item><v-list-item-title>Start</v-list-item-title></v-list-item>
+          <v-list-item @click="store.activeDb?.port && store.loadDbTables(store.activeDb.port)" :disabled="!store.activeDb"><v-list-item-title>Refresh</v-list-item-title></v-list-item>
+          <v-list-item @click="store.activeDb?.port && store.stopDb(store.activeDb.port)" :disabled="!store.activeDb"><v-list-item-title>Stop</v-list-item-title></v-list-item>
+          <v-list-item @click="console.log('Start')"><v-list-item-title>Start</v-list-item-title></v-list-item>
           <v-divider />
-          <v-list-item><v-list-item-title>Backup</v-list-item-title></v-list-item>
-          <v-list-item><v-list-item-title>Restore</v-list-item-title></v-list-item>
-          <v-list-item><v-list-item-title>Delete</v-list-item-title></v-list-item>
+          <v-list-item @click="console.log('Backup')"><v-list-item-title>Backup</v-list-item-title></v-list-item>
+          <v-list-item @click="console.log('Restore')"><v-list-item-title>Restore</v-list-item-title></v-list-item>
+          <v-list-item @click="console.log('Delete')"><v-list-item-title>Delete</v-list-item-title></v-list-item>
         </v-list>
       </v-menu>
       <v-menu>
@@ -187,7 +187,10 @@ html, body { height: 100%; margin: 0; overflow: hidden; }
 .statusbar { height: 28px; line-height: 28px; border-top: 1px solid #eee; padding: 0 10px; font-size: 11px; color: blueviolet; flex-shrink: 0; display: flex; justify-content: space-between; align-items: center; }
 .statusbar-right { font-size: 11px; }
 .loading-indicator { display: flex; align-items: center; margin-left: 10px; gap: 4px; }
-.loading-text { font-size: 10pt; color: #666; }
+.menubaritem { padding: 4pt .5em 4pt .5em !important; text-transform: none; font-size: 13px; color: #555; }
+.v-list-item:hover { background: rgba(127,127,127,0.75); cursor: pointer; }
+.v-list-item:hover .v-list-item-title { color: white; }
+.dark-bar .menubaritem { color: #ccc; }
 .menubaritem { padding: 4pt .5em 4pt .5em !important; text-transform: none; font-size: 13px; color: #555; }
 .dark-bar .menubaritem { color: #ccc; }
 </style>

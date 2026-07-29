@@ -275,6 +275,21 @@ export const useAppStore = defineStore('app', () => {
     }
     isRunningQuery.value = false
   }
+  
+  async function stopDb(port: number): Promise<void> {
+    const db = dblist.value.find(d => d.port === port)
+    if (!db) return
+    try {
+      const resp = await api.stopDb(port, db.dbname, db.dbpath, guid.value)
+      if (resp.err) return
+      // Обновляем состояние БД
+      db.run = false
+      // Сворачиваем БД в меню
+      // Перезагружаем список БД
+      await loadDBList()
+    } catch {}
+  }
+  
   function setActiveDb(port: number): void {
     activeDb.value = dblist.value.find(db => db.port === port) || null
   }
@@ -290,7 +305,6 @@ export const useAppStore = defineStore('app', () => {
   function toggleDarkTheme(): void { dark.value = !dark.value }
   function setGlobalError(msg: string): void { globalError.value = msg }
   function clearGlobalError(): void { globalError.value = '' }
-
   return {
     token, guid, dblist, trial, menuList, loading, dark, activeDb, serverVersion, globalError,
     rawTablesByPort, rawIndexesByPort,
@@ -298,7 +312,7 @@ export const useAppStore = defineStore('app', () => {
     login, loadDBList, loadDbTables, logout,
     handleUnauthorized, toggleDarkTheme, setGlobalError, clearGlobalError,
     setActiveDb, createTab, closeTab, tabs, activeTab,
-    executeCurrentQuery, cancelQuery,
+    executeCurrentQuery, cancelQuery, stopDb,
     queryNumber, isRunningQuery, lastIdconnect, lastQueryNumber,
   }
 })

@@ -370,18 +370,7 @@ async function clickEem(el: any) {
     return
   }
 
-  // lvl4 — Columns/Indices (виртуальный)
-  if ((el.name === 'Columns' || el.name === 'Indices') && el._isVirtual) {
-    if (el._rawTable?._parentPort) store.setActiveDb(el._rawTable._parentPort)
-    if (el._rawTable) {
-      if (el.name === 'Columns') el._rawTable._columnsExpanded = !el._rawTable._columnsExpanded
-      else el._rawTable._indicesExpanded = !el._rawTable._indicesExpanded
-    }
-    invalidateHeight()
-    rebuildVisible()
-    return
-  }
-
+  // lvl5 — индекс (виртуальный)
   // lvl5 — индекс (виртуальный)
   if (el.type === 'lvl5') {
     const rawTable = el._rawIdx?._rawTable || el._rawTable
@@ -465,9 +454,25 @@ function showCntx(event: MouseEvent, el: any) {
 function clicCtxMenu(item: string) {
   showMenu.value = false
   if (item === 'close') return
-  console.log(`[LeftMenu] Menu click: ${item}`, cldEl.value)
+  const el = cldEl.value
+  if (!el) return
+
+  switch (item) {
+    case 'Refresh':
+      if (el.port) {
+        store.setActiveDb(el.port)
+        store.loadDbTables(el.port)
+      }
+      break
+    case 'Stop':
+      if (el.port) {
+        store.stopDb(el.port)
+      }
+      break
+    default:
+      console.log(`[LeftMenu] Menu click: ${item}`, el)
+  }
 }
-// .otherinfo { color: blueviolet; font-size: 11px; }
 // .context-menu-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 999; }
 // .context-menu { position: fixed; background: white; border: 1px solid #ccc; border-radius: 4px; box-shadow: 0 2px 8px rgba(0,0,0,0.15); padding: 4px 0; min-width: 140px; z-index: 1000; }
 // .context-menu-item { padding: 6px 16px; cursor: pointer; font-size: 13px; color: #555; white-space: nowrap; }
@@ -509,5 +514,6 @@ function clicCtxMenu(item: string) {
 .db.collapsed::before { content: "+"; display: inline-block; font-size: 15px; font-weight: 900; color: #326690; margin-right: 5px; width: 8px; }
 .db.expanded::before { content: "-"; display: inline-block; font-size: 15px; font-weight: 900; color: #326690; margin-right: 5px; width: 8px; }
 .db.stop::before { content: ""; }
+.db.stop { opacity: 0.5; }
 .otherinfo { color: blueviolet; font-size: 11px; }
 </style>
