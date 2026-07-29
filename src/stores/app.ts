@@ -282,9 +282,15 @@ export const useAppStore = defineStore('app', () => {
     try {
       const resp = await api.stopDb(port, db.dbname, db.dbpath, guid.value)
       if (resp.err) return
+      if (resp.err) return
       // Обновляем состояние БД
       db.run = false
-      // Сворачиваем БД в меню
+      // Очищаем кеш таблиц, чтобы при раскрытии перезагрузились
+      delete rawTablesByPort[port]
+      delete rawIndexesByPort[port]
+      // Сворачиваем в меню
+      const menuItem = menuList.value.find(m => m.port === port)
+      if (menuItem) menuItem.expanded = false
       // Перезагружаем список БД
       await loadDBList()
     } catch {}
