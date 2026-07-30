@@ -307,7 +307,7 @@ export const useAppStore = defineStore('app', () => {
       const resp = await api.startDb(port, db.dbname, db.dbpath, guid.value)
       if (resp.err) {
         if (resp.err === 2) {
-          setGlobalError(`Port ${port} is busy. Please select another port.`)
+          portDialog.value = { show: true, port, dbname: db.dbname, dbpath: db.dbpath }
         } else {
           setGlobalError(resp.msg || `Error starting database (err: ${resp.err})`)
         }
