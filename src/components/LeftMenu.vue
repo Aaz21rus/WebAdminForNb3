@@ -480,21 +480,15 @@ function clicCtxMenu(item: string) {
         store.startDb(el.port)
       }
       break
+    case 'Delete':
+      if (el.port) {
+        store.deleteDb(el.port)
+      }
+      break
     default:
       console.log(`[LeftMenu] Menu click: ${item}`, el)
   }
 }
-// .context-menu-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 999; }
-// .context-menu { position: fixed; background: white; border: 1px solid #ccc; border-radius: 4px; box-shadow: 0 2px 8px rgba(0,0,0,0.15); padding: 4px 0; min-width: 140px; z-index: 1000; }
-// .context-menu-item { padding: 6px 16px; cursor: pointer; font-size: 13px; color: #555; white-space: nowrap; }
-// .context-menu-item:hover { background: rgba(127,127,127,0.75); color: white; }
-// </style>
-// }
-
-// function clicCtxMenu(item: string) {
-//   showMenu.value = false
-//   console.log(`[LeftMenu] Menu click: ${item}`, cldEl.value)
-// }
 </script>
 
 <style scoped>

@@ -15,7 +15,7 @@
           <v-divider />
           <v-list-item @click="console.log('Backup')"><v-list-item-title>Backup</v-list-item-title></v-list-item>
           <v-list-item @click="console.log('Restore')"><v-list-item-title>Restore</v-list-item-title></v-list-item>
-          <v-list-item @click="console.log('Delete')"><v-list-item-title>Delete</v-list-item-title></v-list-item>
+          <v-list-item @click="store.activeDb?.port && store.deleteDb(store.activeDb.port)" :disabled="!store.activeDb"><v-list-item-title>Delete</v-list-item-title></v-list-item>
         </v-list>
       </v-menu>
       <v-menu>

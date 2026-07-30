@@ -328,11 +328,25 @@ export const useAppStore = defineStore('app', () => {
         }
         return
       }
-      db.run = true
+      await loadDBList()
+    } catch {}
+  }
+
+  async function deleteDb(port: number): Promise<void> {
+    const db = dblist.value.find(d => d.port === port)
+    if (!db) return
+    try {
+      const resp = await api.deleteDb(port, db.dbname, db.dbpath, guid.value, token.value!)
+      if (resp.err) {
+        if (resp.err === 401) { handleUnauthorized(); return }
+        setGlobalError(resp.msg || `Error deleting database (err: ${resp.err})`)
+        return
+      }
       await loadDBList()
     } catch {}
   }
   
+  // function setActiveDb(port: number): void {
   function setActiveDb(port: number): void {
     activeDb.value = dblist.value.find(db => db.port === port) || null
   }
@@ -355,7 +369,7 @@ export const useAppStore = defineStore('app', () => {
     login, loadDBList, loadDbTables, logout,
     handleUnauthorized, toggleDarkTheme, setGlobalError, clearGlobalError,
     setActiveDb, createTab, closeTab, tabs, activeTab,
-    executeCurrentQuery, cancelQuery, stopDb, startDb,
+    executeCurrentQuery, cancelQuery, stopDb, startDb, deleteDb,
     queryNumber, isRunningQuery, lastIdconnect, lastQueryNumber, portDialog,
   }
 })

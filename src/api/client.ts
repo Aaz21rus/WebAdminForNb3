@@ -141,6 +141,12 @@ export async function startDb(port: number, dbname: string, dbpath: string, guid
   return data
 }
 
+/** Удалить БД cmd:10 */
+export async function deleteDb(port: number, dbname: string, dbpath: string, guid: string, token: string): Promise<any> {
+  const { data } = await apiClient.post('/api3', { cmd: 10, port, dbname, dbpath, guid, token })
+  return data
+}
+
 export async function closeIdconnect(
   nums: number[],
   guid: string,
