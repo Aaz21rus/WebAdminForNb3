@@ -21,6 +21,7 @@ export const useAppStore = defineStore('app', () => {
   const isRunningQuery = ref<boolean>(false)
   const lastIdconnect = ref<number | null>(null)
   const lastQueryNumber = ref<number>(0)
+  const portDialog = ref<{ show: boolean; port: number; dbname: string; dbpath: string }>({ show: false, port: 0, dbname: '', dbpath: '' })
 
   // Сырые данные
   const rawTablesByPort: Record<number, any[]> = {}
@@ -290,16 +291,29 @@ export const useAppStore = defineStore('app', () => {
     try {
       const resp = await api.stopDb(port, db.dbname, db.dbpath, guid.value)
       if (resp.err) return
-      if (resp.err) return
-      // Обновляем состояние БД
       db.run = false
-      // Очищаем кеш таблиц, чтобы при раскрытии перезагрузились
       delete rawTablesByPort[port]
       delete rawIndexesByPort[port]
-      // Сворачиваем в меню
       const menuItem = menuList.value.find(m => m.port === port)
       if (menuItem) menuItem.expanded = false
-      // Перезагружаем список БД
+      await loadDBList()
+    } catch {}
+  }
+
+  async function startDb(port: number): Promise<void> {
+    const db = dblist.value.find(d => d.port === port)
+    if (!db) return
+    try {
+      const resp = await api.startDb(port, db.dbname, db.dbpath, guid.value)
+      if (resp.err) {
+        if (resp.err === 2) {
+          setGlobalError(`Port ${port} is busy. Please select another port.`)
+        } else {
+          setGlobalError(resp.msg || `Error starting database (err: ${resp.err})`)
+        }
+        return
+      }
+      db.run = true
       await loadDBList()
     } catch {}
   }
@@ -326,7 +340,7 @@ export const useAppStore = defineStore('app', () => {
     login, loadDBList, loadDbTables, logout,
     handleUnauthorized, toggleDarkTheme, setGlobalError, clearGlobalError,
     setActiveDb, createTab, closeTab, tabs, activeTab,
-    executeCurrentQuery, cancelQuery, stopDb,
-    queryNumber, isRunningQuery, lastIdconnect, lastQueryNumber,
+    executeCurrentQuery, cancelQuery, stopDb, startDb,
+    queryNumber, isRunningQuery, lastIdconnect, lastQueryNumber, portDialog,
   }
 })

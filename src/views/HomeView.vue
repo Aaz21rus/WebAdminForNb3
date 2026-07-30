@@ -11,7 +11,7 @@
           <v-divider />
           <v-list-item @click="store.activeDb?.port && store.loadDbTables(store.activeDb.port)" :disabled="!store.activeDb"><v-list-item-title>Refresh</v-list-item-title></v-list-item>
           <v-list-item @click="store.activeDb?.port && store.stopDb(store.activeDb.port)" :disabled="!store.activeDb"><v-list-item-title>Stop</v-list-item-title></v-list-item>
-          <v-list-item @click="console.log('Start')"><v-list-item-title>Start</v-list-item-title></v-list-item>
+          <v-list-item @click="store.activeDb?.port && store.startDb(store.activeDb.port)" :disabled="!store.activeDb"><v-list-item-title>Start</v-list-item-title></v-list-item>
           <v-divider />
           <v-list-item @click="console.log('Backup')"><v-list-item-title>Backup</v-list-item-title></v-list-item>
           <v-list-item @click="console.log('Restore')"><v-list-item-title>Restore</v-list-item-title></v-list-item>

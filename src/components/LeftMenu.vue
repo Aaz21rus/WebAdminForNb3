@@ -475,6 +475,11 @@ function clicCtxMenu(item: string) {
         store.stopDb(el.port)
       }
       break
+    case 'Start':
+      if (el.port) {
+        store.startDb(el.port)
+      }
+      break
     default:
       console.log(`[LeftMenu] Menu click: ${item}`, el)
   }

@@ -135,6 +135,12 @@ export async function stopDb(port: number, dbname: string, dbpath: string, guid:
   return data
 }
 
+/** Запустить БД cmd:1 */
+export async function startDb(port: number, dbname: string, dbpath: string, guid: string): Promise<any> {
+  const { data } = await apiClient.post('/api3', { cmd: 1, port, dbname, dbpath, guid })
+  return data
+}
+
 export async function closeIdconnect(
   nums: number[],
   guid: string,
