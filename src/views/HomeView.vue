@@ -104,9 +104,21 @@
         </pane>
       </splitpanes>
     </div>
+
+    <v-dialog v-model="store.portDialog.show" max-width="400">
+      <v-card>
+        <v-card-title>Port busy, please select another</v-card-title>
+        <v-card-text>
+          <v-text-field v-model="newPort" label="Port" type="number" hide-details />
+        </v-card-text>
+        <v-card-actions>
+          <v-btn @click="store.portDialog.show = false">Cancel</v-btn>
+          <v-btn color="primary" @click="retryStartDb">Retry</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
   </v-app>
 </template>
-
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { useAppStore } from '@/stores/app'
@@ -119,6 +131,15 @@ import 'splitpanes/dist/splitpanes.css'
 
 const store = useAppStore()
 const activeDbName = computed(() => store.activeDb?.dbname || '')
+const newPort = ref(0)
+
+function retryStartDb() {
+  const pd = store.portDialog
+  if (pd && newPort.value > 0) {
+    store.startDb(newPort.value)
+  }
+  pd.show = false
+}
 
 function switchTab(id: number) {
   store.tabs.forEach((t: any) => t.active = false)
