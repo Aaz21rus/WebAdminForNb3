@@ -1,5 +1,5 @@
 <template>
-  <v-app :theme="store.dark ? 'dark' : 'light'">
+  <v-app :theme="store.dark ? 'dark' : 'light'" style="height: 100vh; overflow: hidden;">
     <div class="v-system-bar" :class="{ 'dark-bar': store.dark }">
       <v-menu>
         <template #activator="{ props }">
