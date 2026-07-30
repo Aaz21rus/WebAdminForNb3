@@ -136,9 +136,9 @@ const newPort = ref(0)
 function retryStartDb() {
   const pd = store.portDialog
   if (pd && newPort.value > 0) {
-    store.startDb(newPort.value)
+    store.startDb(Number(newPort.value))
   }
-  pd.show = false
+  store.portDialog.show = false
 }
 
 function switchTab(id: number) {

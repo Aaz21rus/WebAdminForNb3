@@ -301,7 +301,22 @@ export const useAppStore = defineStore('app', () => {
   }
 
   async function startDb(port: number): Promise<void> {
-    const db = dblist.value.find(d => d.port === port)
+    // Сначала ищем БД по порту
+    let db = dblist.value.find(d => d.port === port)
+    // Если не нашли — возможно это новый порт из диалога, берём данные из portDialog
+    if (!db && portDialog.value.dbname) {
+      const resp = await api.startDb(port, portDialog.value.dbname, portDialog.value.dbpath, guid.value)
+      if (resp.err) {
+        if (resp.err === 2) {
+          portDialog.value = { show: true, port, dbname: portDialog.value.dbname, dbpath: portDialog.value.dbpath }
+        } else {
+          setGlobalError(resp.msg || `Error starting database (err: ${resp.err})`)
+        }
+        return
+      }
+      await loadDBList()
+      return
+    }
     if (!db) return
     try {
       const resp = await api.startDb(port, db.dbname, db.dbpath, guid.value)
