@@ -113,7 +113,7 @@
         </v-card-text>
         <v-card-actions>
           <v-btn @click="store.portDialog.show = false">Cancel</v-btn>
-          <v-btn color="primary" @click="retryStartDb">Retry</v-btn>
+          <v-btn color="primary" @click="retryPortDialog">Retry</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
@@ -151,10 +151,14 @@ const store = useAppStore()
 const activeDbName = computed(() => store.activeDb?.dbname || '')
 const newPort = ref(0)
 
-function retryStartDb() {
+function retryPortDialog() {
   const pd = store.portDialog
   if (pd && newPort.value > 0) {
-    store.startDb(Number(newPort.value))
+    if (pd.action === 'create') {
+      store.createDatabaseWithPort(Number(newPort.value))
+    } else {
+      store.startDb(Number(newPort.value))
+    }
   }
   store.portDialog.show = false
 }

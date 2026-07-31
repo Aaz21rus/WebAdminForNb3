@@ -21,7 +21,7 @@ export const useAppStore = defineStore('app', () => {
   const isRunningQuery = ref<boolean>(false)
   const lastIdconnect = ref<number | null>(null)
   const lastQueryNumber = ref<number>(0)
-  const portDialog = ref<{ show: boolean; port: number; dbname: string; dbpath: string }>({ show: false, port: 0, dbname: '', dbpath: '' })
+  const portDialog = ref<{ show: boolean; port: number; dbname: string; dbpath: string; action: 'start' | 'create' }>({ show: false, port: 0, dbname: '', dbpath: '', action: 'start' })
   const createDbDialog = ref<{ show: boolean; dbname: string; port: number; dbpath: string; error: string }>({
     show: false, dbname: '', port: 0, dbpath: '', error: '',
   })
@@ -300,13 +300,13 @@ export const useAppStore = defineStore('app', () => {
 
   async function startDb(port: number): Promise<void> {
     // Сначала ищем БД по порту
-    let db = dblist.value.find(d => d.port === port)
+    const db = dblist.value.find(d => d.port === port)
     // Если не нашли — возможно это новый порт из диалога, берём данные из portDialog
     if (!db && portDialog.value.dbname) {
       const resp = await api.startDb(port, portDialog.value.dbname, portDialog.value.dbpath, guid.value)
       if (resp.err) {
         if (resp.err === 2) {
-          portDialog.value = { show: true, port, dbname: portDialog.value.dbname, dbpath: portDialog.value.dbpath }
+          portDialog.value = { show: true, port, dbname: portDialog.value.dbname, dbpath: portDialog.value.dbpath, action: 'start' }
         } else {
           setGlobalError(resp.msg || `Error starting database (err: ${resp.err})`)
         }
@@ -320,7 +320,7 @@ export const useAppStore = defineStore('app', () => {
       const resp = await api.startDb(port, db.dbname, db.dbpath, guid.value)
       if (resp.err) {
         if (resp.err === 2) {
-          portDialog.value = { show: true, port, dbname: db.dbname, dbpath: db.dbpath }
+          portDialog.value = { show: true, port, dbname: db.dbname, dbpath: db.dbpath, action: 'start' }
         } else {
           setGlobalError(resp.msg || `Error starting database (err: ${resp.err})`)
         }
@@ -394,8 +394,9 @@ export const useAppStore = defineStore('app', () => {
               break
             }
             case 2:
-              // Порт занят — оставляем диалог открытым, пользователь меняет порт
-              dlg.error = 'Port busy, please select another'
+              // Порт занят — закрываем create-dialog и открываем portDialog для выбора другого порта
+              createDbDialog.value.show = false
+              portDialog.value = { show: true, port: dlg.port, dbname: trimmedName, dbpath: dlg.dbpath, action: 'create' }
               break
             default:
               setGlobalError(resp.msg || `Error creating database (err: ${resp.err})`)
@@ -407,6 +408,46 @@ export const useAppStore = defineStore('app', () => {
       // Успех
       await loadDBList()
       dlg.show = false
+    } catch (error: any) {
+      setGlobalError(error.message || 'Failed to create database')
+    } finally {
+      loading.value = false
+    }
+  }
+
+  /** Повторная попытка создать БД с новым портом (из portDialog при err:2) */
+  async function createDatabaseWithPort(port: number): Promise<void> {
+    const pd = portDialog.value
+    const dbname = pd.dbname.trim()
+    if (!dbname || port <= 0 || port > 65535) return
+    loading.value = true
+    try {
+      const resp = await api.createDb(port, dbname, pd.dbpath, guid.value)
+      if (resp.err) {
+        if (resp.err === 301) {
+          setGlobalError('Administrative server restarted')
+        } else {
+          switch (resp.err) {
+            case 1: {
+              const mesage = resp.msg?.split(': ')[1] ?? resp.msg
+              if (mesage) setGlobalError(mesage)
+              await loadDBList()
+              break
+            }
+            case 2:
+              // Порт снова занят — оставляем portDialog открытым с обновлённым портом
+              portDialog.value = { show: true, port, dbname, dbpath: pd.dbpath, action: 'create' }
+              break
+            default:
+              setGlobalError(resp.msg || `Error creating database (err: ${resp.err})`)
+              break
+          }
+        }
+        return
+      }
+      // Успех
+      await loadDBList()
+      portDialog.value.show = false
     } catch (error: any) {
       setGlobalError(error.message || 'Failed to create database')
     } finally {
@@ -438,7 +479,7 @@ export const useAppStore = defineStore('app', () => {
     handleUnauthorized, toggleDarkTheme, setGlobalError, clearGlobalError,
     setActiveDb, createTab, closeTab, tabs, activeTab,
     executeCurrentQuery, cancelQuery, stopDb, startDb, deleteDb,
-    createDbDialog, openCreateDbDialog, closeCreateDbDialog, createDatabase,
+    createDbDialog, openCreateDbDialog, closeCreateDbDialog, createDatabase, createDatabaseWithPort,
     queryNumber, isRunningQuery, lastIdconnect, lastQueryNumber, portDialog,
   }
 })
