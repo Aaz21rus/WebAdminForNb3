@@ -130,3 +130,9 @@ export interface BackupResponse {
   err?: number
   msg?: string
 }
+
+/** Ответ сервера: восстановление БД cmd:6 */
+export interface RestoreResponse {
+  err?: number
+  msg?: string
+}

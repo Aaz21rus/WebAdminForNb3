@@ -1,6 +1,6 @@
 import { ref } from 'vue'
 import axios from 'axios'
-import type { LoginResponse, DBListResponse, TablesResponse, IdConnectResponse, CreateDbResponse, BackupResponse } from '@/types'
+import type { LoginResponse, DBListResponse, TablesResponse, IdConnectResponse, CreateDbResponse, BackupResponse, RestoreResponse } from '@/types'
 import { useAppStore } from '@/stores/app'
 
 /** Базовый URL API */
@@ -165,6 +165,18 @@ export async function backupDb(
   guid: string,
 ): Promise<BackupResponse> {
   const { data } = await apiClient.post('/api3', { cmd: 5, port, dbname, dbpath, backuppath, guid })
+  return data
+}
+
+/** Восстановление БД cmd:6 */
+export async function restoreDb(
+  port: number,
+  dbname: string,
+  dbpath: string,
+  backuppath: string,
+  guid: string,
+): Promise<RestoreResponse> {
+  const { data } = await apiClient.post('/api3', { cmd: 6, port, dbname, dbpath, backuppath, guid })
   return data
 }
 
