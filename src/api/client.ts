@@ -126,7 +126,6 @@ export async function cancelRequest(
 ): Promise<any> {
   const { data } = await apiClient.post('/api3', { cmd: 12, idconnect, guid, token, queryNumber })
   return data
-  return data
 }
 
 /** Остановить БД cmd:4 */
