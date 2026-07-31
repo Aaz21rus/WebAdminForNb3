@@ -378,9 +378,13 @@ export const useAppStore = defineStore('app', () => {
       return
     }
     dlg.error = ''
+    // Валидация прошла — закрываем форму создания БД и отправляем запрос
+    const port = dlg.port
+    const dbpath = dlg.dbpath
+    dlg.show = false
     loading.value = true
     try {
-      const resp = await api.createDb(dlg.port, trimmedName, dlg.dbpath, guid.value)
+      const resp = await api.createDb(port, trimmedName, dbpath, guid.value)
       if (resp.err) {
         if (resp.err === 301) {
           setGlobalError('Administrative server restarted')
@@ -394,9 +398,8 @@ export const useAppStore = defineStore('app', () => {
               break
             }
             case 2:
-              // Порт занят — закрываем create-dialog и открываем portDialog для выбора другого порта
-              createDbDialog.value.show = false
-              portDialog.value = { show: true, port: dlg.port, dbname: trimmedName, dbpath: dlg.dbpath, action: 'create' }
+              // Порт занят — открываем portDialog для выбора другого порта
+              portDialog.value = { show: true, port, dbname: trimmedName, dbpath, action: 'create' }
               break
             default:
               setGlobalError(resp.msg || `Error creating database (err: ${resp.err})`)
@@ -407,7 +410,6 @@ export const useAppStore = defineStore('app', () => {
       }
       // Успех
       await loadDBList()
-      dlg.show = false
     } catch (error: any) {
       setGlobalError(error.message || 'Failed to create database')
     } finally {
