@@ -257,21 +257,31 @@ export const useAppStore = defineStore('app', () => {
   }
 
   // Tabs
-  function createTab(): void {
-    let maxNum = 0
-    for (const t of tabs.value) {
-      const match = t.name.match(/^Query (\d+)$/)
-      if (match && match[1]) {
-        const num = parseInt(match[1], 10)
-        if (!isNaN(num) && num > maxNum) maxNum = num
+  function createTab(name?: string, content?: string): void {
+    let tabName: string
+    const query = content || ''
+    if (name) {
+      // Открытие файла — вкладка с именем файла
+      tabName = name
+      tabs.value.forEach((t) => (t.active = false))
+    } else {
+      // Новый query — генерим Query N (макс+1)
+      let maxNum = 0
+      for (const t of tabs.value) {
+        const match = t.name.match(/^Query (\d+)$/)
+        if (match && match[1]) {
+          const num = parseInt(match[1], 10)
+          if (!isNaN(num) && num > maxNum) maxNum = num
+        }
       }
+      const nextNum = maxNum + 1
+      tabName = `Query ${nextNum}`
+      tabs.value.forEach((t) => (t.active = false))
     }
-    const nextNum = maxNum + 1
-    tabs.value.forEach((t) => (t.active = false))
     const newTab: TabItem = {
       id: tabIdCounter++,
-      name: `Query ${nextNum}`,
-      query: '',
+      name: tabName,
+      query,
       resultMulti: [],
       error: '',
       status: '',
@@ -306,6 +316,25 @@ export const useAppStore = defineStore('app', () => {
       const newIdx = Math.min(idx, tabs.value.length - 1)
       tabs.value[newIdx]!.active = true
     }
+  }
+
+  // Save / download query (как в старом: имя вкладки + .txt)
+  function saveActiveTab(): void {
+    const tab = activeTab.value
+    if (!tab) return
+    let filename = tab.name
+    if (filename.indexOf('.txt') < 0) filename += '.txt'
+    saveFile(filename, tab.query)
+  }
+
+  function saveFile(filename: string, content: string): void {
+    const pom = document.createElement('a')
+    pom.setAttribute('href', 'data:text/plain;charset=utf-8,' + encodeURIComponent(content))
+    pom.setAttribute('download', filename)
+    pom.style.display = 'none'
+    document.body.appendChild(pom)
+    pom.click()
+    document.body.removeChild(pom)
   }
 
   // SQL query
@@ -949,6 +978,7 @@ export const useAppStore = defineStore('app', () => {
     setActiveDb,
     createTab,
     closeTab,
+    saveActiveTab,
     tabs,
     activeTab,
     executeCurrentQuery,
