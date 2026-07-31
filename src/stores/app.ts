@@ -22,6 +22,9 @@ export const useAppStore = defineStore('app', () => {
   const lastIdconnect = ref<number | null>(null)
   const lastQueryNumber = ref<number>(0)
   const portDialog = ref<{ show: boolean; port: number; dbname: string; dbpath: string }>({ show: false, port: 0, dbname: '', dbpath: '' })
+  const createDbDialog = ref<{ show: boolean; dbname: string; port: number; dbpath: string; error: string }>({
+    show: false, dbname: '', port: 0, dbpath: '', error: '',
+  })
 
   // Сырые данные
   const rawTablesByPort: Record<number, any[]> = {}
@@ -341,6 +344,76 @@ export const useAppStore = defineStore('app', () => {
     } catch {}
   }
   
+  // Create database
+  function isDbNameValid(name: string): boolean {
+    if (!name) return false
+    const validletters = 'abcdefghijklmnopqrstuvwxyz1234567890_ABCDEFGHIJKLMNOPQRSTUVWXYZ'
+    for (let i = 0; i < name.length; i++) {
+      if (validletters.indexOf(name.charAt(i)) === -1) return false
+    }
+    return true
+  }
+
+  function openCreateDbDialog(): void {
+    createDbDialog.value = { show: true, dbname: '', port: 0, dbpath: '', error: '' }
+  }
+
+  function closeCreateDbDialog(): void {
+    createDbDialog.value.show = false
+  }
+
+  async function createDatabase(): Promise<void> {
+    const dlg = createDbDialog.value
+    const trimmedName = dlg.dbname.trim()
+    if (!trimmedName) {
+      dlg.error = 'Enter database name'
+      return
+    }
+    if (!isDbNameValid(trimmedName)) {
+      dlg.error = 'Invalid database name'
+      return
+    }
+    if (dlg.port <= 0 || dlg.port > 65535) {
+      dlg.error = 'Invalid port'
+      return
+    }
+    dlg.error = ''
+    loading.value = true
+    try {
+      const resp = await api.createDb(dlg.port, trimmedName, dlg.dbpath, guid.value)
+      if (resp.err) {
+        if (resp.err === 301) {
+          setGlobalError('Administrative server restarted')
+        } else {
+          switch (resp.err) {
+            case 1: {
+              // Инфо: показываем сообщение сервера и обновляем список (поведение из старого проекта)
+              const mesage = resp.msg?.split(': ')[1] ?? resp.msg
+              if (mesage) setGlobalError(mesage)
+              await loadDBList()
+              break
+            }
+            case 2:
+              // Порт занят — оставляем диалог открытым, пользователь меняет порт
+              dlg.error = 'Port busy, please select another'
+              break
+            default:
+              setGlobalError(resp.msg || `Error creating database (err: ${resp.err})`)
+              break
+          }
+        }
+        return
+      }
+      // Успех
+      await loadDBList()
+      dlg.show = false
+    } catch (error: any) {
+      setGlobalError(error.message || 'Failed to create database')
+    } finally {
+      loading.value = false
+    }
+  }
+
   // function setActiveDb(port: number): void {
   function setActiveDb(port: number): void {
     activeDb.value = dblist.value.find(db => db.port === port) || null
@@ -365,6 +438,7 @@ export const useAppStore = defineStore('app', () => {
     handleUnauthorized, toggleDarkTheme, setGlobalError, clearGlobalError,
     setActiveDb, createTab, closeTab, tabs, activeTab,
     executeCurrentQuery, cancelQuery, stopDb, startDb, deleteDb,
+    createDbDialog, openCreateDbDialog, closeCreateDbDialog, createDatabase,
     queryNumber, isRunningQuery, lastIdconnect, lastQueryNumber, portDialog,
   }
 })
