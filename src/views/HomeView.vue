@@ -434,7 +434,8 @@ function onFileSelected(e: Event) {
   reader.readAsText(file, 'UTF-8')
   reader.onload = (readerEvent) => {
     const content = (readerEvent.target?.result as string) || ''
-    store.createTab(file.name, content)
+    // Новая вкладка с контентом файла, но обычным именем Query N (как New query)
+    store.createTab(undefined, content)
   }
   // Сбрасываем value, чтобы повторный выбор того же файла сработал
   target.value = ''
