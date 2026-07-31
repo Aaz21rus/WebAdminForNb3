@@ -492,6 +492,11 @@ function clicCtxMenu(item: string) {
         store.deleteDb(el.port)
       }
       break
+    case 'Backup':
+      if (store.activeDb) {
+        store.openBackupDialog(store.activeDb)
+      }
+      break
     default:
       console.log(`[LeftMenu] Menu click: ${item}`, el)
   }

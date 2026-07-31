@@ -716,13 +716,15 @@ export const useAppStore = defineStore('app', () => {
   function openBackupDialog(db: { port: number; dbname: string; dbpath: string } | null): void {
     if (!db) return
     setActiveDb(db.port)
-    backupDbRef = { port: db.port, dbname: db.dbname, dbpath: db.dbpath }
+    // Поддержка обоих форматов: Database (dbname) и MenuNode (name)
+    const dbname = (db as any).dbname || (db as any).name || ''
+    backupDbRef = { port: db.port, dbname, dbpath: db.dbpath || '' }
     // Автогенерация пути: dbpath (data→bak) + имя БД + дата
     let path = db.dbpath || ''
     if (path.endsWith('data')) {
       path = path.slice(0, -4) + 'bak'
     }
-    const fileName = `${db.dbname}.${formatBackupDate(new Date())}`
+    const fileName = `${dbname}.${formatBackupDate(new Date())}`
     const suggested = path ? `${path}\\${fileName}` : `\\${fileName}`
     backupDialog.value = { show: true, dbpath: suggested, error: '' }
   }
