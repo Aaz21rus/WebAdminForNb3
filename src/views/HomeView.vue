@@ -34,7 +34,9 @@
             :disabled="!store.activeDb"
             ><v-list-item-title>Backup</v-list-item-title></v-list-item
           >
-          <v-list-item @click="console.log('Restore')"
+          <v-list-item
+            @click="store.activeDb && store.openRestoreDialog(store.activeDb)"
+            :disabled="!store.activeDb"
             ><v-list-item-title>Restore</v-list-item-title></v-list-item
           >
           <v-list-item
@@ -289,6 +291,45 @@
             @click="store.backupDatabase()"
             >Backup</v-btn
           >
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
+
+    <v-dialog v-model="store.restoreDialog.show" max-width="420">
+      <v-card>
+        <v-card-title>Restore...</v-card-title>
+        <v-card-text>
+          <v-text-field
+            v-model="store.restoreDialog.backuppath"
+            label="Backup path"
+            placeholder="please select backup folder"
+            hide-details
+            autofocus
+          />
+          <v-alert v-if="store.restoreDialog.error" type="error" density="compact" class="mt-2">{{
+            store.restoreDialog.error
+          }}</v-alert>
+        </v-card-text>
+        <v-card-actions>
+          <v-btn :disabled="store.loading" @click="store.closeRestoreDialog()">Cancel</v-btn>
+          <v-btn
+            color="primary"
+            :loading="store.loading"
+            :disabled="store.loading"
+            @click="store.restoreDatabase()"
+            >Restore</v-btn
+          >
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
+
+    <v-dialog v-model="store.restoreConfirm.show" max-width="420">
+      <v-card>
+        <v-card-title>Confirm restore</v-card-title>
+        <v-card-text>{{ store.restoreConfirm.message }}</v-card-text>
+        <v-card-actions>
+          <v-btn @click="store.restoreConfirm.show = false">Cancel</v-btn>
+          <v-btn color="primary" @click="store.confirmRestore()">Restore</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
