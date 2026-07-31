@@ -1,6 +1,6 @@
 import { ref } from 'vue'
 import axios from 'axios'
-import type { LoginResponse, DBListResponse, TablesResponse, IdConnectResponse } from '@/types'
+import type { LoginResponse, DBListResponse, TablesResponse, IdConnectResponse, CreateDbResponse } from '@/types'
 import { useAppStore } from '@/stores/app'
 
 /** Базовый URL API */
@@ -144,6 +144,16 @@ export async function startDb(port: number, dbname: string, dbpath: string, guid
 /** Удалить БД cmd:10 */
 export async function deleteDb(port: number, dbname: string, dbpath: string, guid: string, token: string): Promise<any> {
   const { data } = await apiClient.post('/api3', { cmd: 10, port, dbname, dbpath, guid, token })
+  return data
+}
+/** Создать БД cmd:3 */
+export async function createDb(
+  port: number,
+  dbname: string,
+  dbpath: string,
+  guid: string,
+): Promise<CreateDbResponse> {
+  const { data } = await apiClient.post('/api3', { cmd: 3, port, dbname, dbpath, guid })
   return data
 }
 

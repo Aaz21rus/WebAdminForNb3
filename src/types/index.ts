@@ -119,3 +119,8 @@ export interface IdConnectResponse {
   idconnect?: number
   msg?: string
 }
+/** Ответ сервера: создание БД cmd:3 */
+export interface CreateDbResponse {
+  err?: number
+  msg?: string
+}
