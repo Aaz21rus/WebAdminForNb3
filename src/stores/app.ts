@@ -21,10 +21,17 @@ export const useAppStore = defineStore('app', () => {
   const isRunningQuery = ref<boolean>(false)
   const lastIdconnect = ref<number | null>(null)
   const lastQueryNumber = ref<number>(0)
-  const portDialog = ref<{ show: boolean; port: number; dbname: string; dbpath: string; action: 'start' | 'create' }>({ show: false, port: 0, dbname: '', dbpath: '', action: 'start' })
+  const portDialog = ref<{ show: boolean; port: number; dbname: string; dbpath: string; action: 'start' | 'create' | 'open' }>({ show: false, port: 0, dbname: '', dbpath: '', action: 'start' })
   const createDbDialog = ref<{ show: boolean; dbname: string; port: number; dbpath: string; error: string }>({
     show: false, dbname: '', port: 0, dbpath: '', error: '',
   })
+  const openDbDialog = ref<{ show: boolean; dbname: string; port: number; dbpath: string; error: string }>({
+    show: false, dbname: '', port: 0, dbpath: '', error: '',
+  })
+  /** Подтверждение пути при открытии БД (если путь заканчивается именем БД) */
+  const openDbConfirm = ref<{ show: boolean; message: string }>({ show: false, message: '' })
+  /** Данные открытия БД, ожидающие подтверждения пути */
+  let pendingOpenData: { name: string; port: number; path: string } | null = null
 
   // Сырые данные
   const rawTablesByPort: Record<number, any[]> = {}
@@ -457,6 +464,145 @@ export const useAppStore = defineStore('app', () => {
     }
   }
 
+  // Open database (по сути cmd:1 — запуск БД с ручным указанием пути)
+  /** Проверка: заканчивается ли путь именем БД (тогда показываем предупреждение) */
+  function endsWithName(path: string, name: string): boolean {
+    if (!path) return false
+    const cleanPath = path.replace(/[/\\]+$/, '')
+    const segments = cleanPath.split(/[/\\]/)
+    const lastName = segments[segments.length - 1]
+    return lastName === name
+  }
+
+  function openOpenDbDialog(): void {
+    openDbDialog.value = { show: true, dbname: '', port: 0, dbpath: '', error: '' }
+    openDbConfirm.value = { show: false, message: '' }
+    pendingOpenData = null
+  }
+
+  function closeOpenDbDialog(): void {
+    openDbDialog.value.show = false
+  }
+
+  /** Отправить запрос на открытие БД (cmd:1) с закрытием формы */
+  async function submitOpenDatabase(name: string, port: number, path: string): Promise<void> {
+    loading.value = true
+    try {
+      const resp = await api.startDb(port, name, path, guid.value)
+      if (resp.err) {
+        if (resp.err === 301) {
+          setGlobalError('Administrative server restarted')
+        } else {
+          switch (resp.err) {
+            case 1: {
+              const mesage = resp.msg?.split(': ')[1] ?? resp.msg
+              if (mesage) setGlobalError(mesage)
+              await loadDBList()
+              break
+            }
+            case 2:
+              // Порт занят — открываем portDialog для выбора другого порта
+              portDialog.value = { show: true, port, dbname: name, dbpath: path, action: 'open' }
+              break
+            default:
+              setGlobalError(resp.msg || `Error opening database (err: ${resp.err})`)
+              break
+          }
+        }
+        return
+      }
+      // Успех
+      await loadDBList()
+    } catch (error: any) {
+      setGlobalError(error.message || 'Failed to open database')
+    } finally {
+      loading.value = false
+    }
+  }
+
+  function openDatabase(): void {
+    const dlg = openDbDialog.value
+    const trimmedName = dlg.dbname.trim()
+    if (!trimmedName) {
+      dlg.error = 'Enter database name'
+      return
+    }
+    if (!isDbNameValid(trimmedName)) {
+      dlg.error = 'Invalid database name'
+      return
+    }
+    if (dlg.port <= 0 || dlg.port > 65535) {
+      dlg.error = 'Invalid port'
+      return
+    }
+    dlg.error = ''
+    // Снапшот значений до закрытия формы
+    const port = dlg.port
+    const path = dlg.dbpath
+    // Проверка пути: если заканчивается именем БД — предупреждаем
+    if (endsWithName(path, trimmedName)) {
+      pendingOpenData = { name: trimmedName, port, path }
+      openDbConfirm.value = {
+        show: true,
+        message: `The database will be opened from this path ${path}/${trimmedName}. Please verify it is correct.`,
+      }
+      return
+    }
+    // Путь в порядке — закрываем форму и отправляем
+    dlg.show = false
+    submitOpenDatabase(trimmedName, port, path)
+  }
+
+  /** Пользователь подтвердил путь в confirm-диалоге */
+  function confirmOpenDatabase(): void {
+    openDbConfirm.value.show = false
+    if (!pendingOpenData) return
+    const { name, port, path } = pendingOpenData
+    pendingOpenData = null
+    openDbDialog.value.show = false
+    submitOpenDatabase(name, port, path)
+  }
+
+  /** Повторная попытка открыть БД с новым портом (из portDialog при err:2) */
+  async function openDatabaseWithPort(port: number): Promise<void> {
+    const pd = portDialog.value
+    const dbname = pd.dbname.trim()
+    if (!dbname || port <= 0 || port > 65535) return
+    loading.value = true
+    try {
+      const resp = await api.startDb(port, dbname, pd.dbpath, guid.value)
+      if (resp.err) {
+        if (resp.err === 301) {
+          setGlobalError('Administrative server restarted')
+        } else {
+          switch (resp.err) {
+            case 1: {
+              const mesage = resp.msg?.split(': ')[1] ?? resp.msg
+              if (mesage) setGlobalError(mesage)
+              await loadDBList()
+              break
+            }
+            case 2:
+              // Порт снова занят — оставляем portDialog открытым с обновлённым портом
+              portDialog.value = { show: true, port, dbname, dbpath: pd.dbpath, action: 'open' }
+              break
+            default:
+              setGlobalError(resp.msg || `Error opening database (err: ${resp.err})`)
+              break
+          }
+        }
+        return
+      }
+      // Успех
+      await loadDBList()
+      portDialog.value.show = false
+    } catch (error: any) {
+      setGlobalError(error.message || 'Failed to open database')
+    } finally {
+      loading.value = false
+    }
+  }
+
   // function setActiveDb(port: number): void {
   function setActiveDb(port: number): void {
     activeDb.value = dblist.value.find(db => db.port === port) || null
@@ -482,6 +628,8 @@ export const useAppStore = defineStore('app', () => {
     setActiveDb, createTab, closeTab, tabs, activeTab,
     executeCurrentQuery, cancelQuery, stopDb, startDb, deleteDb,
     createDbDialog, openCreateDbDialog, closeCreateDbDialog, createDatabase, createDatabaseWithPort,
+    openDbDialog, openDbConfirm, openOpenDbDialog, closeOpenDbDialog,
+    openDatabase, confirmOpenDatabase, openDatabaseWithPort,
     queryNumber, isRunningQuery, lastIdconnect, lastQueryNumber, portDialog,
   }
 })
