@@ -51,11 +51,19 @@
           <v-btn v-bind="props" variant="text" size="small" class="menubaritem">Query</v-btn>
         </template>
         <v-list density="compact">
-          <v-list-item><v-list-item-title>New query</v-list-item-title></v-list-item>
-          <v-list-item><v-list-item-title>Close query</v-list-item-title></v-list-item>
+          <v-list-item @click="store.createTab()"
+            ><v-list-item-title>New query</v-list-item-title></v-list-item
+          >
+          <v-list-item @click="store.activeTab && store.closeTab(store.activeTab.id)"
+            ><v-list-item-title>Close query</v-list-item-title></v-list-item
+          >
           <v-divider />
-          <v-list-item><v-list-item-title>Open</v-list-item-title></v-list-item>
-          <v-list-item><v-list-item-title>Save</v-list-item-title></v-list-item>
+          <v-list-item @click="openFileInput()"
+            ><v-list-item-title>Open</v-list-item-title></v-list-item
+          >
+          <v-list-item @click="store.saveActiveTab()"
+            ><v-list-item-title>Save</v-list-item-title></v-list-item
+          >
         </v-list>
       </v-menu>
       <v-menu>
@@ -373,10 +381,18 @@
     <v-snackbar v-model="store.snackbar.show" :color="store.snackbar.color" timeout="3000">
       {{ store.snackbar.message }}
     </v-snackbar>
+
+    <input
+      ref="fileInput"
+      type="file"
+      accept="application/sql,text/sql,text/x-sql,text/plain"
+      style="display: none"
+      @change="onFileSelected"
+    />
   </v-app>
 </template>
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useAppStore } from '@/stores/app'
 import LeftMenu from '@/components/LeftMenu.vue'
 import SqlEditor from '@/components/SqlEditor.vue'
@@ -403,6 +419,43 @@ function retryPortDialog() {
   store.portDialog.show = false
 }
 
+// === Open file (Query) ===
+const fileInput = ref<HTMLInputElement | null>(null)
+
+function openFileInput() {
+  fileInput.value?.click()
+}
+
+function onFileSelected(e: Event) {
+  const target = e.target as HTMLInputElement
+  const file = target.files?.[0]
+  if (!file) return
+  const reader = new FileReader()
+  reader.readAsText(file, 'UTF-8')
+  reader.onload = (readerEvent) => {
+    const content = (readerEvent.target?.result as string) || ''
+    store.createTab(file.name, content)
+  }
+  // Сбрасываем value, чтобы повторный выбор того же файла сработал
+  target.value = ''
+}
+
+// === Hotkeys (как в старом: ctrl+n / ctrl+o / ctrl+s) ===
+function onKeydown(e: KeyboardEvent) {
+  if (!(e.ctrlKey || e.metaKey)) return
+  const key = e.key.toLowerCase()
+  if (key === 'n') {
+    e.preventDefault()
+    store.createTab()
+  } else if (key === 'o') {
+    e.preventDefault()
+    openFileInput()
+  } else if (key === 's') {
+    e.preventDefault()
+    store.saveActiveTab()
+  }
+}
+
 function switchTab(id: number) {
   store.tabs.forEach((t: any) => (t.active = false))
   const tab = store.tabs.find((t: any) => t.id === id)
@@ -418,6 +471,11 @@ onMounted(async () => {
       store.tabs[0].idconnect = resp.idconnect
     }
   }
+  window.addEventListener('keydown', onKeydown)
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onKeydown)
 })
 
 function closeAllIdconnects() {
