@@ -1,21 +1,45 @@
 <template>
-  <v-app :theme="store.dark ? 'dark' : 'light'" style="height: 100vh; overflow: hidden;">
+  <v-app :theme="store.dark ? 'dark' : 'light'" style="height: 100vh; overflow: hidden">
     <div class="v-system-bar" :class="{ 'dark-bar': store.dark }">
       <v-menu>
         <template #activator="{ props }">
           <v-btn v-bind="props" variant="text" size="small" class="menubaritem">Database</v-btn>
         </template>
         <v-list density="compact">
-          <v-list-item @click="store.openCreateDbDialog()"><v-list-item-title>Create database</v-list-item-title></v-list-item>
-          <v-list-item @click="console.log('Open database')"><v-list-item-title>Open database</v-list-item-title></v-list-item>
+          <v-list-item @click="store.openCreateDbDialog()"
+            ><v-list-item-title>Create database</v-list-item-title></v-list-item
+          >
+          <v-list-item @click="store.openOpenDbDialog()"
+            ><v-list-item-title>Open database</v-list-item-title></v-list-item
+          >
           <v-divider />
-          <v-list-item @click="store.activeDb?.port && store.loadDbTables(store.activeDb.port)" :disabled="!store.activeDb"><v-list-item-title>Refresh</v-list-item-title></v-list-item>
-          <v-list-item @click="store.activeDb?.port && store.stopDb(store.activeDb.port)" :disabled="!store.activeDb"><v-list-item-title>Stop</v-list-item-title></v-list-item>
-          <v-list-item @click="store.activeDb?.port && store.startDb(store.activeDb.port)" :disabled="!store.activeDb"><v-list-item-title>Start</v-list-item-title></v-list-item>
+          <v-list-item
+            @click="store.activeDb?.port && store.loadDbTables(store.activeDb.port)"
+            :disabled="!store.activeDb"
+            ><v-list-item-title>Refresh</v-list-item-title></v-list-item
+          >
+          <v-list-item
+            @click="store.activeDb?.port && store.stopDb(store.activeDb.port)"
+            :disabled="!store.activeDb"
+            ><v-list-item-title>Stop</v-list-item-title></v-list-item
+          >
+          <v-list-item
+            @click="store.activeDb?.port && store.startDb(store.activeDb.port)"
+            :disabled="!store.activeDb"
+            ><v-list-item-title>Start</v-list-item-title></v-list-item
+          >
           <v-divider />
-          <v-list-item @click="console.log('Backup')"><v-list-item-title>Backup</v-list-item-title></v-list-item>
-          <v-list-item @click="console.log('Restore')"><v-list-item-title>Restore</v-list-item-title></v-list-item>
-          <v-list-item @click="store.activeDb?.port && store.deleteDb(store.activeDb.port)" :disabled="!store.activeDb"><v-list-item-title>Delete</v-list-item-title></v-list-item>
+          <v-list-item @click="console.log('Backup')"
+            ><v-list-item-title>Backup</v-list-item-title></v-list-item
+          >
+          <v-list-item @click="console.log('Restore')"
+            ><v-list-item-title>Restore</v-list-item-title></v-list-item
+          >
+          <v-list-item
+            @click="store.activeDb?.port && store.deleteDb(store.activeDb.port)"
+            :disabled="!store.activeDb"
+            ><v-list-item-title>Delete</v-list-item-title></v-list-item
+          >
         </v-list>
       </v-menu>
       <v-menu>
@@ -46,19 +70,39 @@
 
     <div class="v-system-bar2" :class="{ 'dark-bar2': store.dark }">
       <span :class="{ 'dark-text': store.dark }">Current database: {{ activeDbName }}</span>
-      
-      <button class="panelbutton roundbtn play" title="Run" @click="store.executeCurrentQuery()" :disabled="!store.activeDb || !store.activeTab?.query.trim()">
+
+      <button
+        class="panelbutton roundbtn play"
+        title="Run"
+        @click="store.executeCurrentQuery()"
+        :disabled="!store.activeDb || !store.activeTab?.query.trim()"
+      >
         <svg version="1.1" width="16px" height="16px" viewBox="0 0 779.652 779.652" fill="green">
-          <path d="M679.503,349.728L151.09,9.181C119.742-7.703,83.832-5.951,83.832,54.688v670.58c0,55.408,38.525,64.17,67.258,45.506l528.442-340.547C701.255,407.975,701.255,371.953,679.503,349.728z"/>
+          <path
+            d="M679.503,349.728L151.09,9.181C119.742-7.703,83.832-5.951,83.832,54.688v670.58c0,55.408,38.525,64.17,67.258,45.506l528.442-340.547C701.255,407.975,701.255,371.953,679.503,349.728z"
+          />
         </svg>
       </button>
-      <button v-if="store.isRunningQuery" class="panelbutton roundbtn cancel" title="Stop" @click="store.cancelQuery()">
-        <div style="display: block; width: 12px; height: 12px; background: red; border-radius: 2px;"></div>
+      <button
+        v-if="store.isRunningQuery"
+        class="panelbutton roundbtn cancel"
+        title="Stop"
+        @click="store.cancelQuery()"
+      >
+        <div
+          style="display: block; width: 12px; height: 12px; background: red; border-radius: 2px"
+        ></div>
       </button>
       <button class="panelbutton roundbtn" title="Create query" @click="store.createTab()">
         <svg width="16" height="16" viewBox="2 2 12 12" fill="currentColor">
-          <path fill-rule="evenodd" d="M8 3.5a.5.5 0 0 1 .5.5v4a.5.5 0 0 1-.5.5H4a.5.5 0 0 1 0-1h3.5V4a.5.5 0 0 1 .5-.5z"/>
-          <path fill-rule="evenodd" d="M7.5 8a.5.5 0 0 1 .5-.5h4a.5.5 0 0 1 0 1H8.5V12a.5.5 0 0 1-1 0V8z"/>
+          <path
+            fill-rule="evenodd"
+            d="M8 3.5a.5.5 0 0 1 .5.5v4a.5.5 0 0 1-.5.5H4a.5.5 0 0 1 0-1h3.5V4a.5.5 0 0 1 .5-.5z"
+          />
+          <path
+            fill-rule="evenodd"
+            d="M7.5 8a.5.5 0 0 1 .5-.5h4a.5.5 0 0 1 0 1H8.5V12a.5.5 0 0 1-1 0V8z"
+          />
         </svg>
       </button>
       <div v-if="pendingRequests > 0" class="loading-indicator">
@@ -78,27 +122,48 @@
         <pane :size="87">
           <div class="right-pane" :class="{ 'dark-bg': store.dark }">
             <div class="tabs-bar">
-              <div v-for="tab in store.tabs" :key="tab.id"
-                class="tab-item" :class="{ 'tab-active': tab.active, 'dark-tab': store.dark }"
-                @click="switchTab(tab.id)">
+              <div
+                v-for="tab in store.tabs"
+                :key="tab.id"
+                class="tab-item"
+                :class="{ 'tab-active': tab.active, 'dark-tab': store.dark }"
+                @click="switchTab(tab.id)"
+              >
                 <span>{{ tab.name }}</span>
-                <span class="tab-close" @click.stop="store.closeTab(tab.id)" title="Close">&times;</span>
+                <span class="tab-close" @click.stop="store.closeTab(tab.id)" title="Close"
+                  >&times;</span
+                >
               </div>
             </div>
             <div class="right-pane-content">
               <splitpanes class="default-theme" horizontal>
-                <pane :size="50" :min-size="10" style="overflow: hidden;">
-                  <SqlEditor v-if="store.activeTab" v-model="store.activeTab.query" style="height: 100%" />
+                <pane :size="50" :min-size="10" style="overflow: hidden">
+                  <SqlEditor
+                    v-if="store.activeTab"
+                    v-model="store.activeTab.query"
+                    style="height: 100%"
+                  />
                 </pane>
                 <pane :size="50" :min-size="10">
-                  <ResultGrid :resultMulti="store.activeTab?.resultMulti ?? []" :globalError="store.globalError"
-                    :idconnect="store.activeTab?.idconnect ?? null" :dark="store.dark" style="height: 100%" />
+                  <ResultGrid
+                    :resultMulti="store.activeTab?.resultMulti ?? []"
+                    :globalError="store.globalError"
+                    :idconnect="store.activeTab?.idconnect ?? null"
+                    :dark="store.dark"
+                    style="height: 100%"
+                  />
                 </pane>
               </splitpanes>
             </div>
             <div class="statusbar" :class="{ 'dark-bg': store.dark }">
-              <span class="statusbar-right" :class="{ 'dark-text': store.dark }">NBAdmin: 8.0.62{{ store.serverVersion ? ', NitrosBase: ' + store.serverVersion : '' }}</span>
-              <span class="statusbar-right" :class="{ 'dark-text': store.dark }">{{ store.activeTab?.status || '' }}</span>
+              <span class="statusbar-right" :class="{ 'dark-text': store.dark }"
+                >NBAdmin: 8.0.62{{
+                  store.serverVersion ? ', NitrosBase: ' + store.serverVersion : ''
+                }}</span
+              >
+              <span class="statusbar-right" :class="{ 'dark-text': store.dark }">{{
+                store.activeTab?.status || ''
+              }}</span>
             </div>
           </div>
         </pane>
@@ -119,22 +184,85 @@
     </v-dialog>
 
     <v-dialog v-model="store.createDbDialog.show" max-width="400">
-
       <v-card>
         <v-card-title>Create database</v-card-title>
         <v-card-text>
-          <v-text-field v-model="store.createDbDialog.dbname" label="DB name" hide-details autofocus />
-          <v-text-field v-model.number="store.createDbDialog.port" label="Port" type="number" hide-details class="mt-2" />
-          <v-text-field v-model="store.createDbDialog.dbpath" label="Path" hide-details class="mt-2" />
-          <v-alert v-if="store.createDbDialog.error" type="error" density="compact" class="mt-2">{{ store.createDbDialog.error }}</v-alert>
+          <v-text-field
+            v-model="store.createDbDialog.dbname"
+            label="DB name"
+            hide-details
+            autofocus
+          />
+          <v-text-field
+            v-model.number="store.createDbDialog.port"
+            label="Port"
+            type="number"
+            hide-details
+            class="mt-2"
+          />
+          <v-text-field
+            v-model="store.createDbDialog.dbpath"
+            label="Path"
+            hide-details
+            class="mt-2"
+          />
+          <v-alert v-if="store.createDbDialog.error" type="error" density="compact" class="mt-2">{{
+            store.createDbDialog.error
+          }}</v-alert>
         </v-card-text>
         <v-card-actions>
           <v-btn @click="store.closeCreateDbDialog()">Cancel</v-btn>
-          <v-btn color="primary" :loading="store.loading" @click="store.createDatabase()">Save</v-btn>
+          <v-btn color="primary" :loading="store.loading" @click="store.createDatabase()"
+            >Save</v-btn
+          >
         </v-card-actions>
       </v-card>
     </v-dialog>
 
+    <v-dialog v-model="store.openDbDialog.show" max-width="400">
+      <v-card>
+        <v-card-title>Open database</v-card-title>
+        <v-card-text>
+          <v-text-field
+            v-model="store.openDbDialog.dbname"
+            label="DB name"
+            hide-details
+            autofocus
+          />
+          <v-text-field
+            v-model.number="store.openDbDialog.port"
+            label="Port"
+            type="number"
+            hide-details
+            class="mt-2"
+          />
+          <v-text-field
+            v-model="store.openDbDialog.dbpath"
+            label="Path"
+            hide-details
+            class="mt-2"
+          />
+          <v-alert v-if="store.openDbDialog.error" type="error" density="compact" class="mt-2">{{
+            store.openDbDialog.error
+          }}</v-alert>
+        </v-card-text>
+        <v-card-actions>
+          <v-btn @click="store.closeOpenDbDialog()">Cancel</v-btn>
+          <v-btn color="primary" :loading="store.loading" @click="store.openDatabase()">Open</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
+
+    <v-dialog v-model="store.openDbConfirm.show" max-width="420">
+      <v-card>
+        <v-card-title>Verify path</v-card-title>
+        <v-card-text>{{ store.openDbConfirm.message }}</v-card-text>
+        <v-card-actions>
+          <v-btn @click="store.openDbConfirm.show = false">Edit path</v-btn>
+          <v-btn color="primary" @click="store.confirmOpenDatabase()">Open</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
   </v-app>
 </template>
 <script setup lang="ts">
@@ -156,6 +284,8 @@ function retryPortDialog() {
   if (pd && newPort.value > 0) {
     if (pd.action === 'create') {
       store.createDatabaseWithPort(Number(newPort.value))
+    } else if (pd.action === 'open') {
+      store.openDatabaseWithPort(Number(newPort.value))
     } else {
       store.startDb(Number(newPort.value))
     }
@@ -164,7 +294,7 @@ function retryPortDialog() {
 }
 
 function switchTab(id: number) {
-  store.tabs.forEach((t: any) => t.active = false)
+  store.tabs.forEach((t: any) => (t.active = false))
   const tab = store.tabs.find((t: any) => t.id === id)
   if (tab) tab.active = true
 }
@@ -192,48 +322,224 @@ window.addEventListener('beforeunload', closeAllIdconnects)
 </script>
 
 <style>
-body { font-size: 13px; color: #555; }
-html, body { height: 100%; margin: 0; overflow: hidden; }
-.v-system-bar { display: flex; align-items: center; justify-content: flex-start; overflow: hidden; height: 30px; border-bottom: 1px solid #eee; background-color: white; }
-.v-system-bar.dark-bar { background-color: #1e1e1e; border-bottom: 1px solid #333; }
-.v-system-bar2 { display: flex; align-items: center; background-color: #eee; height: 40px; }
-.v-system-bar2 span { margin-left: 13px; font-size: 10pt; white-space: nowrap; }
-.v-system-bar2.dark-bar2 { background-color: #1e1e1e; border-bottom: 1px solid #333; }
-.dark-text { color: #ccc !important; }
-.panelbutton { color: #000; opacity: .8; cursor: pointer; border: 1px solid black; margin: 1px; }
-.roundbtn { width: 30px; height: 30px; border-radius: 50%; font-size: 16px; cursor: pointer; border: none; background-color: white; display: flex; align-items: center; justify-content: center; padding: 0; line-height: 1; }
-.roundbtn:hover { background-color: #ececec; border: 1px solid white; outline: none; }
-.roundbtn:focus { border: 1px solid white; outline: none; }
-.roundbtn svg { display: block; }
-.panes-container { margin: 0; padding: 0; height: calc(100% - 30px - 40px); display: flex; width: 100%; overflow: hidden; }
-.splitpanes.default-theme .splitpanes__pane { background-color: white; color: #555; }
-.v-theme--dark .splitpanes.default-theme .splitpanes__pane { background-color: #1e1e1e !important; color: #ccc !important; }
+body {
+  font-size: 13px;
+  color: #555;
+}
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+}
+.v-system-bar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  overflow: hidden;
+  height: 30px;
+  border-bottom: 1px solid #eee;
+  background-color: white;
+}
+.v-system-bar.dark-bar {
+  background-color: #1e1e1e;
+  border-bottom: 1px solid #333;
+}
+.v-system-bar2 {
+  display: flex;
+  align-items: center;
+  background-color: #eee;
+  height: 40px;
+}
+.v-system-bar2 span {
+  margin-left: 13px;
+  font-size: 10pt;
+  white-space: nowrap;
+}
+.v-system-bar2.dark-bar2 {
+  background-color: #1e1e1e;
+  border-bottom: 1px solid #333;
+}
+.dark-text {
+  color: #ccc !important;
+}
+.panelbutton {
+  color: #000;
+  opacity: 0.8;
+  cursor: pointer;
+  border: 1px solid black;
+  margin: 1px;
+}
+.roundbtn {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  font-size: 16px;
+  cursor: pointer;
+  border: none;
+  background-color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  line-height: 1;
+}
+.roundbtn:hover {
+  background-color: #ececec;
+  border: 1px solid white;
+  outline: none;
+}
+.roundbtn:focus {
+  border: 1px solid white;
+  outline: none;
+}
+.roundbtn svg {
+  display: block;
+}
+.panes-container {
+  margin: 0;
+  padding: 0;
+  height: calc(100% - 30px - 40px);
+  display: flex;
+  width: 100%;
+  overflow: hidden;
+}
+.splitpanes.default-theme .splitpanes__pane {
+  background-color: white;
+  color: #555;
+}
+.v-theme--dark .splitpanes.default-theme .splitpanes__pane {
+  background-color: #1e1e1e !important;
+  color: #ccc !important;
+}
 .v-theme--dark .default-theme.splitpanes--horizontal > .splitpanes__splitter,
-.v-theme--dark .default-theme.splitpanes--vertical > .splitpanes__splitter { border-color: #444; background: #333; }
+.v-theme--dark .default-theme.splitpanes--vertical > .splitpanes__splitter {
+  border-color: #444;
+  background: #333;
+}
 .default-theme.splitpanes--vertical > .splitpanes__splitter,
-.default-theme .splitpanes--vertical > .splitpanes__splitter { border-right: 1px solid #eee; border-left: 1px solid #eee; }
+.default-theme .splitpanes--vertical > .splitpanes__splitter {
+  border-right: 1px solid #eee;
+  border-left: 1px solid #eee;
+}
 .default-theme.splitpanes--horizontal > .splitpanes__splitter,
-.default-theme .splitpanes--horizontal > .splitpanes__splitter { border-top: 1px solid #eee; border-bottom: 1px solid #eee; }
-.left-pane { position: relative; height: 100%; overflow: hidden; display: flex; flex-direction: column; }
-.left-pane.dark-bg { background-color: #1e1e1e; }
-.tabs-bar { display: flex; border-bottom: 2px solid #ddd; background-color: #f9f9f9; height: 32px; flex-shrink: 0; }
-.tab-item { display: flex; align-items: center; padding: 0 10px; cursor: pointer; font-size: 12px; color: #555; border-right: 1px solid #ddd; background-color: #f9f9f9; user-select: none; }
-.tab-item.tab-active { background-color: white; border-bottom: 2px solid white; margin-bottom: -2px; font-weight: 500; }
-.tab-item:hover { background-color: #eee; }
-.tab-close { margin-left: 6px; color: #c8c8c8; font-size: 14px; font-weight: bold; }
-.tab-close:hover { color: red; }
-.dark-tab { color: #ccc; background-color: #2a2a2a; border-right: 1px solid #444; }
-.dark-tab.tab-active { background-color: #1e1e1e; border-bottom: 2px solid #1e1e1e; }
-.right-pane { flex: 1; height: 100%; display: flex; flex-direction: column; overflow: hidden; }
-.right-pane-content { flex: 1; overflow: hidden; }
-.right-pane.dark-bg { background-color: #1e1e1e; }
-.statusbar { height: 28px; line-height: 28px; border-top: 1px solid #eee; padding: 0 10px; font-size: 11px; color: blueviolet; flex-shrink: 0; display: flex; justify-content: space-between; align-items: center; }
-.statusbar-right { font-size: 11px; }
-.loading-indicator { display: flex; align-items: center; margin-left: 10px; gap: 4px; }
-.menubaritem { padding: 4pt .5em 4pt .5em !important; text-transform: none; font-size: 13px; color: #555; }
-.v-list-item:hover { background: rgba(127,127,127,0.75); cursor: pointer; }
-.v-list-item:hover .v-list-item-title { color: white; }
-.dark-bar .menubaritem { color: #ccc; }
-.menubaritem { padding: 4pt .5em 4pt .5em !important; text-transform: none; font-size: 13px; color: #555; }
-.dark-bar .menubaritem { color: #ccc; }
+.default-theme .splitpanes--horizontal > .splitpanes__splitter {
+  border-top: 1px solid #eee;
+  border-bottom: 1px solid #eee;
+}
+.left-pane {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.left-pane.dark-bg {
+  background-color: #1e1e1e;
+}
+.tabs-bar {
+  display: flex;
+  border-bottom: 2px solid #ddd;
+  background-color: #f9f9f9;
+  height: 32px;
+  flex-shrink: 0;
+}
+.tab-item {
+  display: flex;
+  align-items: center;
+  padding: 0 10px;
+  cursor: pointer;
+  font-size: 12px;
+  color: #555;
+  border-right: 1px solid #ddd;
+  background-color: #f9f9f9;
+  user-select: none;
+}
+.tab-item.tab-active {
+  background-color: white;
+  border-bottom: 2px solid white;
+  margin-bottom: -2px;
+  font-weight: 500;
+}
+.tab-item:hover {
+  background-color: #eee;
+}
+.tab-close {
+  margin-left: 6px;
+  color: #c8c8c8;
+  font-size: 14px;
+  font-weight: bold;
+}
+.tab-close:hover {
+  color: red;
+}
+.dark-tab {
+  color: #ccc;
+  background-color: #2a2a2a;
+  border-right: 1px solid #444;
+}
+.dark-tab.tab-active {
+  background-color: #1e1e1e;
+  border-bottom: 2px solid #1e1e1e;
+}
+.right-pane {
+  flex: 1;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.right-pane-content {
+  flex: 1;
+  overflow: hidden;
+}
+.right-pane.dark-bg {
+  background-color: #1e1e1e;
+}
+.statusbar {
+  height: 28px;
+  line-height: 28px;
+  border-top: 1px solid #eee;
+  padding: 0 10px;
+  font-size: 11px;
+  color: blueviolet;
+  flex-shrink: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.statusbar-right {
+  font-size: 11px;
+}
+.loading-indicator {
+  display: flex;
+  align-items: center;
+  margin-left: 10px;
+  gap: 4px;
+}
+.menubaritem {
+  padding: 4pt 0.5em 4pt 0.5em !important;
+  text-transform: none;
+  font-size: 13px;
+  color: #555;
+}
+.v-list-item:hover {
+  background: rgba(127, 127, 127, 0.75);
+  cursor: pointer;
+}
+.v-list-item:hover .v-list-item-title {
+  color: white;
+}
+.dark-bar .menubaritem {
+  color: #ccc;
+}
+.menubaritem {
+  padding: 4pt 0.5em 4pt 0.5em !important;
+  text-transform: none;
+  font-size: 13px;
+  color: #555;
+}
+.dark-bar .menubaritem {
+  color: #ccc;
+}
 </style>
