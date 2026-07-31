@@ -159,6 +159,10 @@ export const useAppStore = defineStore('app', () => {
       guid.value = response.guid
       trial.value = response.trial
       dblist.value = response.list
+      // Схема БД могла измениться на сервере (restore, внешние изменения, SQL)
+      // Сбрасываем кэш таблиц/индексов — при следующем клике по БД подтянется свежая схема (cmd:8)
+      for (const k of Object.keys(rawTablesByPort)) delete rawTablesByPort[Number(k)]
+      for (const k of Object.keys(rawIndexesByPort)) delete rawIndexesByPort[Number(k)]
       buildMenuStructure()
     } catch (error) {
       console.error('[Store] Failed to load DB list:', error)
