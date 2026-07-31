@@ -276,6 +276,13 @@ onBeforeUnmount(() => window.removeEventListener('resize', updatePxHeight))
 
 watch(() => store.menuList, () => rebuildVisible(), { deep: true })
 
+// При обновлении списка БД (start/stop/delete/refresh) — сбрасываем состояние раскрытия
+watch(() => store.dblist, () => {
+  Object.keys(dbExpanded).forEach(k => { dbExpanded[Number(k)] = false })
+  Object.keys(tablesExpanded).forEach(k => { tablesExpanded[Number(k)] = false })
+  invalidateHeight()
+  rebuildVisible()
+})
 // === Методы ===
 
 const showMenu = ref(false)

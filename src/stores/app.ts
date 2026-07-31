@@ -284,18 +284,13 @@ export const useAppStore = defineStore('app', () => {
     }
     isRunningQuery.value = false
   }
-  
+    
   async function stopDb(port: number): Promise<void> {
     const db = dblist.value.find(d => d.port === port)
     if (!db) return
     try {
       const resp = await api.stopDb(port, db.dbname, db.dbpath, guid.value)
       if (resp.err) return
-      db.run = false
-      delete rawTablesByPort[port]
-      delete rawIndexesByPort[port]
-      const menuItem = menuList.value.find(m => m.port === port)
-      if (menuItem) menuItem.expanded = false
       await loadDBList()
     } catch {}
   }
