@@ -74,6 +74,17 @@ export const useAppStore = defineStore('app', () => {
   const backupDialog = ref<{ show: boolean; dbpath: string; error: string }>({
     show: false, dbpath: '', error: '',
   })
+
+  // Restore database
+  const restoreDialog = ref<{ show: boolean; backuppath: string; error: string }>({
+    show: false, backuppath: '', error: '',
+  })
+  /** Подтверждение restore (разрушительная операция) */
+  const restoreConfirm = ref<{ show: boolean; message: string }>({ show: false, message: '' })
+  /** Данные restore, ожидающие подтверждения */
+  let pendingRestoreData: { port: number; dbname: string; dbpath: string; backuppath: string } | null = null
+  /** Текущая БД для restore */
+  let restoreDbRef: { port: number; dbname: string; dbpath: string } | null = null
   /** Текущая БД для бэкапа */
   let backupDbRef: { port: number; dbname: string; dbpath: string } | null = null
 
@@ -769,6 +780,76 @@ export const useAppStore = defineStore('app', () => {
     }
   }
 
+  // Restore database (cmd:6)
+  function openRestoreDialog(db: { port: number; dbname: string; dbpath: string } | null): void {
+    if (!db) return
+    setActiveDb(db.port)
+    const dbname = (db as any).dbname || (db as any).name || ''
+    restoreDbRef = { port: db.port, dbname, dbpath: db.dbpath || '' }
+    restoreDialog.value = { show: true, backuppath: '', error: '' }
+    restoreConfirm.value = { show: false, message: '' }
+    pendingRestoreData = null
+  }
+
+  function closeRestoreDialog(): void {
+    restoreDialog.value.show = false
+  }
+
+  function restoreDatabase(): void {
+    const dlg = restoreDialog.value
+    const backuppath = dlg.backuppath.trim()
+    if (!backuppath) {
+      dlg.error = 'You should provide backup path'
+      return
+    }
+    if (!restoreDbRef) {
+      dlg.error = 'No database selected'
+      return
+    }
+    dlg.error = ''
+    // Снапшот данных; форма остаётся открытой до подтверждения
+    const db = restoreDbRef
+    pendingRestoreData = { port: db.port, dbname: db.dbname, dbpath: db.dbpath, backuppath }
+    restoreConfirm.value = {
+      show: true,
+      message: `Backup will be restored to ${db.dbname}. Continue?`,
+    }
+  }
+
+  /** Пользователь подтвердил restore — закрываем форму и отправляем cmd:6 */
+  async function confirmRestore(): Promise<void> {
+    restoreConfirm.value.show = false
+    if (!pendingRestoreData) return
+    const { port, dbname, dbpath, backuppath } = pendingRestoreData
+    pendingRestoreData = null
+    restoreDialog.value.show = false
+    loading.value = true
+    try {
+      const resp = await api.restoreDb(port, dbname, dbpath, backuppath, guid.value)
+      if (resp.err) {
+        if (resp.err === 301) {
+          setGlobalError('Administrative server restarted')
+        } else {
+          const msg = resp.msg || ''
+          // E201: БД запущена — показываем подсказку остановить БД
+          if (msg.startsWith('E201')) {
+            setGlobalError(`Stop ${dbname}, before restore`)
+          } else {
+            setGlobalError(msg || `Error restoring database (err: ${resp.err})`)
+          }
+        }
+        return
+      }
+      // Успех
+      await loadDBList()
+      showSnackbar('Backup restored!')
+    } catch (error: any) {
+      setGlobalError(error.message || 'Failed to restore database')
+    } finally {
+      loading.value = false
+    }
+  }
+
   // function setActiveDb(port: number): void {
   function setActiveDb(port: number): void {
     activeDb.value = dblist.value.find((db) => db.port === port) || null
@@ -849,6 +930,12 @@ export const useAppStore = defineStore('app', () => {
     openBackupDialog,
     closeBackupDialog,
     backupDatabase,
+    restoreDialog,
+    restoreConfirm,
+    openRestoreDialog,
+    closeRestoreDialog,
+    restoreDatabase,
+    confirmRestore,
     queryNumber,
     isRunningQuery,
     lastIdconnect,
