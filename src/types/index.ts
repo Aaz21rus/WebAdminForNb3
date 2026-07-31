@@ -124,3 +124,9 @@ export interface CreateDbResponse {
   err?: number
   msg?: string
 }
+
+/** Ответ сервера: бэкап БД cmd:5 */
+export interface BackupResponse {
+  err?: number
+  msg?: string
+}
