@@ -21,17 +21,54 @@ export const useAppStore = defineStore('app', () => {
   const isRunningQuery = ref<boolean>(false)
   const lastIdconnect = ref<number | null>(null)
   const lastQueryNumber = ref<number>(0)
-  const portDialog = ref<{ show: boolean; port: number; dbname: string; dbpath: string; action: 'start' | 'create' | 'open' }>({ show: false, port: 0, dbname: '', dbpath: '', action: 'start' })
-  const createDbDialog = ref<{ show: boolean; dbname: string; port: number; dbpath: string; error: string }>({
-    show: false, dbname: '', port: 0, dbpath: '', error: '',
+  const portDialog = ref<{
+    show: boolean
+    port: number
+    dbname: string
+    dbpath: string
+    action: 'start' | 'create' | 'open'
+  }>({ show: false, port: 0, dbname: '', dbpath: '', action: 'start' })
+  const createDbDialog = ref<{
+    show: boolean
+    dbname: string
+    port: number
+    dbpath: string
+    error: string
+  }>({
+    show: false,
+    dbname: '',
+    port: 0,
+    dbpath: '',
+    error: '',
   })
-  const openDbDialog = ref<{ show: boolean; dbname: string; port: number; dbpath: string; error: string }>({
-    show: false, dbname: '', port: 0, dbpath: '', error: '',
+  const openDbDialog = ref<{
+    show: boolean
+    dbname: string
+    port: number
+    dbpath: string
+    error: string
+  }>({
+    show: false,
+    dbname: '',
+    port: 0,
+    dbpath: '',
+    error: '',
   })
   /** Подтверждение пути при открытии БД (если путь заканчивается именем БД) */
   const openDbConfirm = ref<{ show: boolean; message: string }>({ show: false, message: '' })
   /** Данные открытия БД, ожидающие подтверждения пути */
   let pendingOpenData: { name: string; port: number; path: string } | null = null
+
+  // Snackbar (уведомления об успехе/инфо)
+  const snackbar = ref<{ show: boolean; message: string; color: string }>({ show: false, message: '', color: 'success' })
+
+  function showSnackbar(message: string, color = 'success'): void {
+    snackbar.value = { show: true, message, color }
+  }
+
+  function hideSnackbar(): void {
+    snackbar.value.show = false
+  }
 
   // Сырые данные
   const rawTablesByPort: Record<number, any[]> = {}
@@ -39,7 +76,7 @@ export const useAppStore = defineStore('app', () => {
 
   const isAuthenticated = computed(() => !!token.value)
   const hasGuid = computed(() => !!guid.value)
-  const runningDbs = computed(() => dblist.value.filter(db => db.run))
+  const runningDbs = computed(() => dblist.value.filter((db) => db.run))
 
   // Вкладки
   interface TabItem {
@@ -54,9 +91,18 @@ export const useAppStore = defineStore('app', () => {
   }
   let tabIdCounter = 1
   const tabs = ref<TabItem[]>([
-    { id: 0, name: 'Query 1', query: '', resultMulti: [], error: '', status: '', idconnect: null, active: true }
+    {
+      id: 0,
+      name: 'Query 1',
+      query: '',
+      resultMulti: [],
+      error: '',
+      status: '',
+      idconnect: null,
+      active: true,
+    },
   ])
-  const activeTab = computed(() => tabs.value.find(t => t.active) || tabs.value[0])
+  const activeTab = computed(() => tabs.value.find((t) => t.active) || tabs.value[0])
 
   // Auth
   async function login(loginName: string, password: string): Promise<string | null> {
@@ -99,8 +145,15 @@ export const useAppStore = defineStore('app', () => {
 
   function buildMenuStructure(): void {
     menuList.value = dblist.value.map((db) => ({
-      name: db.dbname, y: 1, expanded: false, type: 'lvl1' as const,
-      expandedY: 2, choseEl: false, run: db.run, port: db.port, dbpath: db.dbpath,
+      name: db.dbname,
+      y: 1,
+      expanded: false,
+      type: 'lvl1' as const,
+      expandedY: 2,
+      choseEl: false,
+      run: db.run,
+      port: db.port,
+      dbpath: db.dbpath,
     }))
   }
 
@@ -108,7 +161,7 @@ export const useAppStore = defineStore('app', () => {
   async function loadDbTables(dbPort: number): Promise<void> {
     if (!guid.value || !token.value) return
     // Если БД остановлена — не отправляем cmd:8
-    const db = dblist.value.find(d => d.port === dbPort)
+    const db = dblist.value.find((d) => d.port === dbPort)
     if (db && !db.run) {
       // Просто удаляем кеш таблиц, чтобы дерево показывало БД без Tables
       delete rawTablesByPort[dbPort]
@@ -131,18 +184,28 @@ export const useAppStore = defineStore('app', () => {
     }
   }
 
-  function updateMenuForDb(dbPort: number, tables: Table[], indexes: { name: string; table: string; fields: string[] }[]): void {
+  function updateMenuForDb(
+    dbPort: number,
+    tables: Table[],
+    indexes: { name: string; table: string; fields: string[] }[],
+  ): void {
     const dbMenu = menuList.value.find((m: MenuNode) => m.port === dbPort)
     if (!dbMenu) return
 
     const enhancedTables = tables.map((td) => {
       const tableIndexes = indexes.filter((idx: any) => idx.table === td.tablename)
       return {
-        tablename: td.tablename, type: td.type, owner: td.owner,
+        tablename: td.tablename,
+        type: td.type,
+        owner: td.owner,
         fields: td.fields,
         _parentPort: dbPort,
-        _y: 1, _expandedY: 3, _type: 'lvl3',
-        _expanded: false, _columnsExpanded: false, _indicesExpanded: false,
+        _y: 1,
+        _expandedY: 3,
+        _type: 'lvl3',
+        _expanded: false,
+        _columnsExpanded: false,
+        _indicesExpanded: false,
         _columnsExpandedY: (td.fields?.length || 0) + 1,
         _indicesExpandedY: tableIndexes.length + 1,
         _indexes: tableIndexes.length > 0 ? tableIndexes : undefined,
@@ -165,21 +228,30 @@ export const useAppStore = defineStore('app', () => {
       }
     }
     const nextNum = maxNum + 1
-    tabs.value.forEach(t => t.active = false)
+    tabs.value.forEach((t) => (t.active = false))
     const newTab: TabItem = {
-      id: tabIdCounter++, name: `Query ${nextNum}`,
-      query: '', resultMulti: [], error: '', status: '', idconnect: null, active: true,
+      id: tabIdCounter++,
+      name: `Query ${nextNum}`,
+      query: '',
+      resultMulti: [],
+      error: '',
+      status: '',
+      idconnect: null,
+      active: true,
     }
     if (guid.value && token.value) {
-      api.createIdconnect(guid.value, token.value).then(resp => {
-        if (!resp.err && resp.idconnect !== undefined) newTab.idconnect = resp.idconnect
-      }).catch(() => {})
+      api
+        .createIdconnect(guid.value, token.value)
+        .then((resp) => {
+          if (!resp.err && resp.idconnect !== undefined) newTab.idconnect = resp.idconnect
+        })
+        .catch(() => {})
     }
     tabs.value.push(newTab)
   }
 
   function closeTab(id: number): void {
-    const idx = tabs.value.findIndex(t => t.id === id)
+    const idx = tabs.value.findIndex((t) => t.id === id)
     if (idx === -1) return
     const wasActive = tabs.value[idx]!.active
     const idconn = tabs.value[idx]!.idconnect
@@ -224,8 +296,12 @@ export const useAppStore = defineStore('app', () => {
 
     try {
       const results = await api.executeSQL(
-        activeDb.value.port, tab.query,
-        tab.idconnect, guid.value, token.value, currentQueryNumber,
+        activeDb.value.port,
+        tab.query,
+        tab.idconnect,
+        guid.value,
+        token.value,
+        currentQueryNumber,
       )
       if (currentQueryNumber !== queryNumber.value) return
 
@@ -255,7 +331,7 @@ export const useAppStore = defineStore('app', () => {
 
   async function pollStatus(tab: TabItem, queryNum: number): Promise<void> {
     while (queryNum === queryNumber.value && isRunningQuery.value) {
-      await new Promise(resolve => setTimeout(resolve, 500))
+      await new Promise((resolve) => setTimeout(resolve, 500))
       if (queryNum !== queryNumber.value) return
       const status = await api.checkStatus(tab.idconnect!, guid.value, token.value!, queryNum)
       if (queryNum !== queryNumber.value) return
@@ -294,9 +370,9 @@ export const useAppStore = defineStore('app', () => {
     }
     isRunningQuery.value = false
   }
-    
+
   async function stopDb(port: number): Promise<void> {
-    const db = dblist.value.find(d => d.port === port)
+    const db = dblist.value.find((d) => d.port === port)
     if (!db) return
     try {
       const resp = await api.stopDb(port, db.dbname, db.dbpath, guid.value)
@@ -307,13 +383,24 @@ export const useAppStore = defineStore('app', () => {
 
   async function startDb(port: number): Promise<void> {
     // Сначала ищем БД по порту
-    const db = dblist.value.find(d => d.port === port)
+    const db = dblist.value.find((d) => d.port === port)
     // Если не нашли — возможно это новый порт из диалога, берём данные из portDialog
     if (!db && portDialog.value.dbname) {
-      const resp = await api.startDb(port, portDialog.value.dbname, portDialog.value.dbpath, guid.value)
+      const resp = await api.startDb(
+        port,
+        portDialog.value.dbname,
+        portDialog.value.dbpath,
+        guid.value,
+      )
       if (resp.err) {
         if (resp.err === 2) {
-          portDialog.value = { show: true, port, dbname: portDialog.value.dbname, dbpath: portDialog.value.dbpath, action: 'start' }
+          portDialog.value = {
+            show: true,
+            port,
+            dbname: portDialog.value.dbname,
+            dbpath: portDialog.value.dbpath,
+            action: 'start',
+          }
         } else {
           setGlobalError(resp.msg || `Error starting database (err: ${resp.err})`)
         }
@@ -327,7 +414,13 @@ export const useAppStore = defineStore('app', () => {
       const resp = await api.startDb(port, db.dbname, db.dbpath, guid.value)
       if (resp.err) {
         if (resp.err === 2) {
-          portDialog.value = { show: true, port, dbname: db.dbname, dbpath: db.dbpath, action: 'start' }
+          portDialog.value = {
+            show: true,
+            port,
+            dbname: db.dbname,
+            dbpath: db.dbpath,
+            action: 'start',
+          }
         } else {
           setGlobalError(resp.msg || `Error starting database (err: ${resp.err})`)
         }
@@ -338,19 +431,22 @@ export const useAppStore = defineStore('app', () => {
   }
 
   async function deleteDb(port: number): Promise<void> {
-    const db = dblist.value.find(d => d.port === port)
+    const db = dblist.value.find((d) => d.port === port)
     if (!db) return
     try {
       const resp = await api.deleteDb(port, db.dbname, db.dbpath, guid.value, token.value!)
       if (resp.err) {
-        if (resp.err === 401) { handleUnauthorized(); return }
+        if (resp.err === 401) {
+          handleUnauthorized()
+          return
+        }
         setGlobalError(resp.msg || `Error deleting database (err: ${resp.err})`)
         return
       }
       await loadDBList()
     } catch {}
   }
-  
+
   // Create database
   function isDbNameValid(name: string): boolean {
     if (!name) return false
@@ -605,31 +701,84 @@ export const useAppStore = defineStore('app', () => {
 
   // function setActiveDb(port: number): void {
   function setActiveDb(port: number): void {
-    activeDb.value = dblist.value.find(db => db.port === port) || null
+    activeDb.value = dblist.value.find((db) => db.port === port) || null
   }
 
   function logout(): void {
-    token.value = null; guid.value = ''; dblist.value = []
-    menuList.value = []; trial.value = false
+    token.value = null
+    guid.value = ''
+    dblist.value = []
+    menuList.value = []
+    trial.value = false
     sessionStorage.removeItem('authToken')
     router.push('/login')
   }
 
-  function handleUnauthorized(): void { logout() }
-  function toggleDarkTheme(): void { dark.value = !dark.value }
-  function setGlobalError(msg: string): void { globalError.value = msg }
-  function clearGlobalError(): void { globalError.value = '' }
+  function handleUnauthorized(): void {
+    logout()
+  }
+  function toggleDarkTheme(): void {
+    dark.value = !dark.value
+  }
+  function setGlobalError(msg: string): void {
+    globalError.value = msg
+  }
+  function clearGlobalError(): void {
+    globalError.value = ''
+  }
   return {
-    token, guid, dblist, trial, menuList, loading, dark, activeDb, serverVersion, globalError,
-    rawTablesByPort, rawIndexesByPort,
-    isAuthenticated, hasGuid, runningDbs,
-    login, loadDBList, loadDbTables, logout,
-    handleUnauthorized, toggleDarkTheme, setGlobalError, clearGlobalError,
-    setActiveDb, createTab, closeTab, tabs, activeTab,
-    executeCurrentQuery, cancelQuery, stopDb, startDb, deleteDb,
-    createDbDialog, openCreateDbDialog, closeCreateDbDialog, createDatabase, createDatabaseWithPort,
-    openDbDialog, openDbConfirm, openOpenDbDialog, closeOpenDbDialog,
-    openDatabase, confirmOpenDatabase, openDatabaseWithPort,
-    queryNumber, isRunningQuery, lastIdconnect, lastQueryNumber, portDialog,
+    token,
+    guid,
+    dblist,
+    trial,
+    menuList,
+    loading,
+    dark,
+    activeDb,
+    serverVersion,
+    globalError,
+    rawTablesByPort,
+    rawIndexesByPort,
+    isAuthenticated,
+    hasGuid,
+    runningDbs,
+    login,
+    loadDBList,
+    loadDbTables,
+    logout,
+    handleUnauthorized,
+    toggleDarkTheme,
+    setGlobalError,
+    clearGlobalError,
+    snackbar,
+    showSnackbar,
+    hideSnackbar,
+    setActiveDb,
+    createTab,
+    closeTab,
+    tabs,
+    activeTab,
+    executeCurrentQuery,
+    cancelQuery,
+    stopDb,
+    startDb,
+    deleteDb,
+    createDbDialog,
+    openCreateDbDialog,
+    closeCreateDbDialog,
+    createDatabase,
+    createDatabaseWithPort,
+    openDbDialog,
+    openDbConfirm,
+    openOpenDbDialog,
+    closeOpenDbDialog,
+    openDatabase,
+    confirmOpenDatabase,
+    openDatabaseWithPort,
+    queryNumber,
+    isRunningQuery,
+    lastIdconnect,
+    lastQueryNumber,
+    portDialog,
   }
 })

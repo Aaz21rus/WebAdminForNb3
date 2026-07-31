@@ -263,6 +263,10 @@
         </v-card-actions>
       </v-card>
     </v-dialog>
+
+    <v-snackbar v-model="store.snackbar.show" :color="store.snackbar.color" timeout="3000">
+      {{ store.snackbar.message }}
+    </v-snackbar>
   </v-app>
 </template>
 <script setup lang="ts">
