@@ -29,7 +29,9 @@
             ><v-list-item-title>Start</v-list-item-title></v-list-item
           >
           <v-divider />
-          <v-list-item @click="console.log('Backup')"
+          <v-list-item
+            @click="store.activeDb && store.openBackupDialog(store.activeDb)"
+            :disabled="!store.activeDb"
             ><v-list-item-title>Backup</v-list-item-title></v-list-item
           >
           <v-list-item @click="console.log('Restore')"
@@ -260,6 +262,33 @@
         <v-card-actions>
           <v-btn @click="store.openDbConfirm.show = false">Edit path</v-btn>
           <v-btn color="primary" @click="store.confirmOpenDatabase()">Open</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
+
+    <v-dialog v-model="store.backupDialog.show" max-width="420">
+      <v-card>
+        <v-card-title>Backup...</v-card-title>
+        <v-card-text>
+          <v-text-field
+            v-model="store.backupDialog.dbpath"
+            label="Backup path"
+            hide-details
+            autofocus
+          />
+          <v-alert v-if="store.backupDialog.error" type="error" density="compact" class="mt-2">{{
+            store.backupDialog.error
+          }}</v-alert>
+        </v-card-text>
+        <v-card-actions>
+          <v-btn :disabled="store.loading" @click="store.closeBackupDialog()">Cancel</v-btn>
+          <v-btn
+            color="primary"
+            :loading="store.loading"
+            :disabled="store.loading"
+            @click="store.backupDatabase()"
+            >Backup</v-btn
+          >
         </v-card-actions>
       </v-card>
     </v-dialog>
