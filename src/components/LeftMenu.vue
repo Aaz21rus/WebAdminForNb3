@@ -502,6 +502,11 @@ function clicCtxMenu(item: string) {
         store.openRestoreDialog(store.activeDb)
       }
       break
+    case 'Database info':
+      if (store.activeDb) {
+        store.openInfoDialog(store.activeDb)
+      }
+      break
     default:
       console.log(`[LeftMenu] Menu click: ${item}`, el)
   }

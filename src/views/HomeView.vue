@@ -66,8 +66,14 @@
           <v-list-item @click="store.toggleDarkTheme">
             <v-list-item-title>Dark</v-list-item-title>
           </v-list-item>
-          <v-list-item><v-list-item-title>Info</v-list-item-title></v-list-item>
-          <v-list-item><v-list-item-title>Contacts</v-list-item-title></v-list-item>
+          <v-list-item
+            @click="store.activeDb && store.openInfoDialog(store.activeDb)"
+            :disabled="!store.activeDb"
+            ><v-list-item-title>Info</v-list-item-title></v-list-item
+          >
+          <v-list-item @click="store.openContactsDialog()"
+            ><v-list-item-title>Contacts</v-list-item-title></v-list-item
+          >
         </v-list>
       </v-menu>
     </div>
@@ -330,6 +336,36 @@
         <v-card-actions>
           <v-btn @click="store.restoreConfirm.show = false">Cancel</v-btn>
           <v-btn color="primary" @click="store.confirmRestore()">Restore</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
+
+    <v-dialog v-model="store.infoDialog.show" max-width="400">
+      <v-card>
+        <v-card-title>Database info</v-card-title>
+        <v-card-text>
+          <div class="info-line"><strong>Name:</strong> {{ store.infoDialog.dbname }}</div>
+          <div class="info-line"><strong>Port:</strong> {{ store.infoDialog.port }}</div>
+          <div class="info-line">
+            <strong>Version:</strong> Database: {{ store.infoDialog.version || '—' }}
+            {{ store.infoDialog.trial ? '(trial)' : '' }}
+          </div>
+          <div class="info-line"><strong>Path:</strong> {{ store.infoDialog.dbpath || '—' }}</div>
+        </v-card-text>
+        <v-card-actions>
+          <v-btn color="primary" @click="store.closeInfoDialog()">Ok</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
+
+    <v-dialog v-model="store.contactsDialog.show" max-width="400">
+      <v-card>
+        <v-card-title>Contacts</v-card-title>
+        <v-card-text>
+          <div class="info-line"><strong>Email:</strong> support@nitrosbase.com</div>
+        </v-card-text>
+        <v-card-actions>
+          <v-btn color="primary" @click="store.closeContactsDialog()">Ok</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
@@ -615,5 +651,10 @@ body {
 }
 .dark-bar .menubaritem {
   color: #ccc;
+}
+.info-line {
+  padding: 4px 0;
+  font-size: 13px;
+  color: #555;
 }
 </style>
