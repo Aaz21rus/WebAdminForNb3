@@ -70,6 +70,19 @@ export const useAppStore = defineStore('app', () => {
     snackbar.value.show = false
   }
 
+  // Backup database
+  const backupDialog = ref<{ show: boolean; dbpath: string; error: string }>({
+    show: false, dbpath: '', error: '',
+  })
+  /** Текущая БД для бэкапа */
+  let backupDbRef: { port: number; dbname: string; dbpath: string } | null = null
+
+  /** Формат даты для имени файла бэкапа: YYYY-MM-DD.HH-mm-ss (замена moment) */
+  function formatBackupDate(d: Date): string {
+    const pad = (n: number) => String(n).padStart(2, '0')
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}.${pad(d.getHours())}-${pad(d.getMinutes())}-${pad(d.getSeconds())}`
+  }
+
   // Сырые данные
   const rawTablesByPort: Record<number, any[]> = {}
   const rawIndexesByPort: Record<number, any[]> = {}
@@ -699,6 +712,61 @@ export const useAppStore = defineStore('app', () => {
     }
   }
 
+  // Backup database (cmd:5)
+  function openBackupDialog(db: { port: number; dbname: string; dbpath: string } | null): void {
+    if (!db) return
+    setActiveDb(db.port)
+    backupDbRef = { port: db.port, dbname: db.dbname, dbpath: db.dbpath }
+    // Автогенерация пути: dbpath (data→bak) + имя БД + дата
+    let path = db.dbpath || ''
+    if (path.endsWith('data')) {
+      path = path.slice(0, -4) + 'bak'
+    }
+    const fileName = `${db.dbname}.${formatBackupDate(new Date())}`
+    const suggested = path ? `${path}\\${fileName}` : `\\${fileName}`
+    backupDialog.value = { show: true, dbpath: suggested, error: '' }
+  }
+
+  function closeBackupDialog(): void {
+    backupDialog.value.show = false
+  }
+
+  async function backupDatabase(): Promise<void> {
+    const dlg = backupDialog.value
+    const backuppath = dlg.dbpath.trim()
+    if (!backuppath) {
+      dlg.error = 'Enter backup path'
+      return
+    }
+    if (!backupDbRef) {
+      dlg.error = 'No database selected'
+      return
+    }
+    dlg.error = ''
+    // Снапшот данных до закрытия формы
+    const db = backupDbRef
+    const path = backuppath
+    dlg.show = false
+    loading.value = true
+    try {
+      const resp = await api.backupDb(db.port, db.dbname, db.dbpath, path, guid.value)
+      if (resp.err) {
+        if (resp.err === 301) {
+          setGlobalError('Administrative server restarted')
+        } else {
+          setGlobalError(resp.msg || `Error backing up database (err: ${resp.err})`)
+        }
+        return
+      }
+      // Успех
+      showSnackbar('Database backup saved!')
+    } catch (error: any) {
+      setGlobalError(error.message || 'Failed to backup database')
+    } finally {
+      loading.value = false
+    }
+  }
+
   // function setActiveDb(port: number): void {
   function setActiveDb(port: number): void {
     activeDb.value = dblist.value.find((db) => db.port === port) || null
@@ -775,6 +843,10 @@ export const useAppStore = defineStore('app', () => {
     openDatabase,
     confirmOpenDatabase,
     openDatabaseWithPort,
+    backupDialog,
+    openBackupDialog,
+    closeBackupDialog,
+    backupDatabase,
     queryNumber,
     isRunningQuery,
     lastIdconnect,
