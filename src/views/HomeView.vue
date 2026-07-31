@@ -6,7 +6,7 @@
           <v-btn v-bind="props" variant="text" size="small" class="menubaritem">Database</v-btn>
         </template>
         <v-list density="compact">
-          <v-list-item @click="console.log('Create database')"><v-list-item-title>Create database</v-list-item-title></v-list-item>
+          <v-list-item @click="store.openCreateDbDialog()"><v-list-item-title>Create database</v-list-item-title></v-list-item>
           <v-list-item @click="console.log('Open database')"><v-list-item-title>Open database</v-list-item-title></v-list-item>
           <v-divider />
           <v-list-item @click="store.activeDb?.port && store.loadDbTables(store.activeDb.port)" :disabled="!store.activeDb"><v-list-item-title>Refresh</v-list-item-title></v-list-item>
@@ -117,6 +117,24 @@
         </v-card-actions>
       </v-card>
     </v-dialog>
+
+    <v-dialog v-model="store.createDbDialog.show" max-width="400">
+
+      <v-card>
+        <v-card-title>Create database</v-card-title>
+        <v-card-text>
+          <v-text-field v-model="store.createDbDialog.dbname" label="DB name" hide-details autofocus />
+          <v-text-field v-model.number="store.createDbDialog.port" label="Port" type="number" hide-details class="mt-2" />
+          <v-text-field v-model="store.createDbDialog.dbpath" label="Path" hide-details class="mt-2" />
+          <v-alert v-if="store.createDbDialog.error" type="error" density="compact" class="mt-2">{{ store.createDbDialog.error }}</v-alert>
+        </v-card-text>
+        <v-card-actions>
+          <v-btn @click="store.closeCreateDbDialog()">Cancel</v-btn>
+          <v-btn color="primary" :loading="store.loading" @click="store.createDatabase()">Save</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
+
   </v-app>
 </template>
 <script setup lang="ts">
