@@ -85,6 +85,17 @@ export const useAppStore = defineStore('app', () => {
   let pendingRestoreData: { port: number; dbname: string; dbpath: string; backuppath: string } | null = null
   /** Текущая БД для restore */
   let restoreDbRef: { port: number; dbname: string; dbpath: string } | null = null
+
+  // Database info / Contacts
+  const infoDialog = ref<{
+    show: boolean
+    dbname: string
+    port: number
+    version: string
+    dbpath: string
+    trial: boolean
+  }>({ show: false, dbname: '', port: 0, version: '', dbpath: '', trial: false })
+  const contactsDialog = ref<{ show: boolean }>({ show: false })
   /** Текущая БД для бэкапа */
   let backupDbRef: { port: number; dbname: string; dbpath: string } | null = null
 
@@ -854,6 +865,33 @@ export const useAppStore = defineStore('app', () => {
     }
   }
 
+  // Database info / Contacts
+  function openInfoDialog(db: { port: number; dbname: string; dbpath: string } | null): void {
+    if (!db) return
+    setActiveDb(db.port)
+    const dbname = (db as any).dbname || (db as any).name || ''
+    infoDialog.value = {
+      show: true,
+      dbname,
+      port: db.port,
+      version: serverVersion.value || '',
+      dbpath: db.dbpath || '',
+      trial: trial.value,
+    }
+  }
+
+  function closeInfoDialog(): void {
+    infoDialog.value.show = false
+  }
+
+  function openContactsDialog(): void {
+    contactsDialog.value.show = true
+  }
+
+  function closeContactsDialog(): void {
+    contactsDialog.value.show = false
+  }
+
   // function setActiveDb(port: number): void {
   function setActiveDb(port: number): void {
     activeDb.value = dblist.value.find((db) => db.port === port) || null
@@ -940,6 +978,12 @@ export const useAppStore = defineStore('app', () => {
     closeRestoreDialog,
     restoreDatabase,
     confirmRestore,
+    infoDialog,
+    contactsDialog,
+    openInfoDialog,
+    closeInfoDialog,
+    openContactsDialog,
+    closeContactsDialog,
     queryNumber,
     isRunningQuery,
     lastIdconnect,
