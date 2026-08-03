@@ -502,7 +502,10 @@ function clicCtxMenu(item: string) {
       }
       break
     case 'Delete':
-      if (store.activeDb) {
+      // lvl1 (БД) — удалить базу; lvl3 (таблица) — удалить таблицу
+      if (el.type === 'lvl3' && el._parentPort && el._rawTable?.tablename) {
+        store.confirmDeleteTable(el._parentPort, el._rawTable.tablename)
+      } else if (store.activeDb) {
         store.confirmDeleteDb(store.activeDb)
       }
       break

@@ -364,6 +364,17 @@
       </v-card>
     </v-dialog>
 
+    <v-dialog v-model="store.deleteTableConfirm.show" max-width="420">
+      <v-card>
+        <v-card-title>Confirm delete table</v-card-title>
+        <v-card-text>{{ store.deleteTableConfirm.message }}</v-card-text>
+        <v-card-actions>
+          <v-btn @click="store.deleteTableConfirm.show = false">Cancel</v-btn>
+          <v-btn color="error" @click="store.proceedDeleteTable()">Delete</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
+
     <v-dialog v-model="store.infoDialog.show" max-width="400">
       <v-card>
         <v-card-title>Database info</v-card-title>

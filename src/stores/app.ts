@@ -91,6 +91,10 @@ export const useAppStore = defineStore('app', () => {
   const deleteConfirm = ref<{ show: boolean; message: string }>({ show: false, message: '' })
   let pendingDeletePort: number | null = null
 
+  // Delete table confirm
+  const deleteTableConfirm = ref<{ show: boolean; message: string }>({ show: false, message: '' })
+  let pendingDeleteTable: { port: number; tableName: string } | null = null
+
   // Database info / Contacts
   const infoDialog = ref<{
     show: boolean
@@ -608,6 +612,32 @@ export const useAppStore = defineStore('app', () => {
     } catch {}
   }
 
+  /** Показать confirm перед удалением таблицы */
+  function confirmDeleteTable(port: number, tableName: string): void {
+    pendingDeleteTable = { port, tableName }
+    deleteTableConfirm.value = {
+      show: true,
+      message: `Are you sure to delete table ${tableName}?`,
+    }
+  }
+
+  /** Пользователь подтвердил удаление таблицы */
+  async function proceedDeleteTable(): Promise<void> {
+    deleteTableConfirm.value.show = false
+    if (!pendingDeleteTable) return
+    const { port, tableName } = pendingDeleteTable
+    pendingDeleteTable = null
+    try {
+      const err = await executeDdl(`DROP TABLE [${tableName}]`, port)
+      if (err) {
+        setGlobalError(err)
+        return
+      }
+      await loadDbTables(port)
+      showSnackbar(`Table ${tableName} deleted`)
+    } catch {}
+  }
+
   // Create database
   function isDbNameValid(name: string): boolean {
     if (!name) return false
@@ -1085,6 +1115,9 @@ export const useAppStore = defineStore('app', () => {
     deleteConfirm,
     confirmDeleteDb,
     proceedDeleteDb,
+    deleteTableConfirm,
+    confirmDeleteTable,
+    proceedDeleteTable,
     createDbDialog,
     openCreateDbDialog,
     closeCreateDbDialog,
