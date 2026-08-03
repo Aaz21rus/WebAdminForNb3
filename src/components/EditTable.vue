@@ -122,6 +122,9 @@ const errorMsg = ref('')
 const typesArr = TYPES_ARR
 
 const tablesArr = ref<string[]>([])
+/** Оригинальные поля (для edit mode — diff по имени) */
+let originalFields: ServerField[] = []
+const isEditMode = () => !!props.tab.table
 
 function newRow(): ColumnRow {
   return {
@@ -212,13 +215,102 @@ function buildCreateSql(): string | null {
   return `CREATE TABLE [${nameTbl.value}] (${cols.join(',')})`
 }
 
+/** Построить SQL ALTER TABLE для edit mode (diff по имени колонки) */
+function buildAlterSql(): string | null {
+  // Валидация как при create
+  const countRowversion = items.value.filter((i) => i.type === 'rowversion').length
+  if (countRowversion > 1) {
+    errorMsg.value = 'Only one rowversion column is allowed per table'
+    return null
+  }
+  const countIdentity = items.value.filter((i) => i.identity.bool).length
+  if (countIdentity > 1) {
+    errorMsg.value = 'Only one identity column is allowed per table'
+    return null
+  }
+  for (const e of items.value) {
+    if (!isNameValid(e.name)) {
+      errorMsg.value = 'Enter valid column name'
+      return null
+    }
+    if (!e.type) {
+      errorMsg.value = 'Enter column type'
+      return null
+    }
+    if (e.fk && !e.linktable) {
+      errorMsg.value = 'Enter FK table'
+      return null
+    }
+    if (e.identity.bool && e.type !== 'int' && e.type !== 'bigint') {
+      errorMsg.value = 'The data type of the "Identity" column does not belong to the "INT" or "BIGINT" types'
+      return null
+    }
+  }
+
+  const newNames = items.value.map((i) => i.name)
+  const oldNames = originalFields.map((f) => f.name)
+
+  // Удалённые: были в original, нет в новых
+  const drop = oldNames.filter((n) => !newNames.includes(n))
+  // Добавленные: есть в новых, не было в original
+  const add = items.value.filter((i) => !oldNames.includes(i.name))
+  // Изменённые: есть в original и в новых, но атрибуты отличаются
+  const alter: { oldName: string; row: ColumnRow }[] = []
+  for (const row of items.value) {
+    if (!oldNames.includes(row.name)) continue
+    const orig = originalFields.find((f) => f.name === row.name)
+    if (!orig) continue
+    const oldType = typePrecision(orig).replace(/[ \t]/g, '')
+    const newType = row.type.replace(/[ \t]/g, '')
+    const differs =
+      newType !== oldType ||
+      (orig.subtype === 1) !== row.pk ||
+      (orig.subtype === 2) !== row.fk ||
+      (orig.linktable || '') !== row.linktable ||
+      !!orig.increment !== row.identity.bool ||
+      (orig.nullable === 0 ? false : true) !== row.nullable
+    if (differs) alter.push({ oldName: orig.name, row })
+  }
+
+  const parts: string[] = []
+  if (drop.length > 0) parts.push('DROP COLUMN ' + drop.join(', '))
+  if (add.length > 0) {
+    const cols = add.map((e) => {
+      let cmd = `[${e.name}] ${e.type}`
+      if (e.identity.bool) cmd += ` IDENTITY(${e.identity.seed},${e.identity.increment})`
+      if (e.pk) cmd += ' PRIMARY KEY'
+      if (e.nullable) cmd += ' NOT NULL'
+      if (e.fk) cmd += ` , FOREIGN KEY([${e.name}]) REFERENCES ${e.linktable}`
+      return cmd
+    })
+    parts.push('ADD COLUMN ' + cols.join(', '))
+  }
+  if (alter.length > 0) {
+    const cols = alter.map(({ oldName, row: e }) => {
+      let cmd = `${oldName} ${e.type}`
+      if (e.identity.bool) cmd += ` IDENTITY(${e.identity.seed},${e.identity.increment})`
+      if (e.pk) cmd += ' PRIMARY KEY'
+      if (e.nullable) cmd += ' NOT NULL'
+      if (e.fk) cmd += ` , FOREIGN KEY([${e.name}]) REFERENCES ${e.linktable}`
+      return cmd
+    })
+    parts.push('ALTER COLUMN ' + cols.join(', '))
+  }
+
+  if (parts.length === 0) {
+    errorMsg.value = 'No changes'
+    return null
+  }
+  return `ALTER TABLE ${nameTbl.value} ` + parts.join(', ')
+}
+
 async function saveTable() {
   errorMsg.value = ''
   if (!props.tab.db) {
     errorMsg.value = 'No database selected'
     return
   }
-  const sql = buildCreateSql()
+  const sql = isEditMode() ? buildAlterSql() : buildCreateSql()
   if (!sql) return
   saving.value = true
   try {
@@ -227,7 +319,7 @@ async function saveTable() {
       errorMsg.value = err
       return
     }
-    store.showSnackbar(`Table ${nameTbl.value} created`)
+    store.showSnackbar(isEditMode() ? `Table ${nameTbl.value} saved` : `Table ${nameTbl.value} created`)
     // Обновляем схему и закрываем вкладку
     await store.loadDbTables(props.tab.db.port)
     const tab = store.tabs.find((t) => t.active)
@@ -248,7 +340,8 @@ onMounted(() => {
     const raw = rawTables.find((t: any) => t.tablename === props.tab.table)
     nameTbl.value = props.tab.table
     if (raw && raw.fields) {
-      items.value = (raw.fields as ServerField[]).map((f) => ({
+      originalFields = raw.fields as ServerField[]
+      items.value = originalFields.map((f) => ({
         name: f.name,
         type: typePrecision(f),
         pk: f.subtype === 1,
