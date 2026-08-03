@@ -502,9 +502,12 @@ function clicCtxMenu(item: string) {
       }
       break
     case 'Delete':
-      // lvl1 (БД) — удалить базу; lvl3 (таблица) — удалить таблицу
+      // lvl1 (БД) — удалить базу; lvl3 (таблица) — удалить таблицу; lvl5 (индекс) — удалить индекс
       if (el.type === 'lvl3' && el._parentPort && el._rawTable?.tablename) {
         store.confirmDeleteTable(el._parentPort, el._rawTable.tablename)
+      } else if (el.type === 'lvl5' && el._rawIdx?._rawTable?.tablename && el.name) {
+        const port = el._rawIdx._rawTable._parentPort
+        store.confirmDeleteIndex(port, el._rawIdx._rawTable.tablename, el.name)
       } else if (store.activeDb) {
         store.confirmDeleteDb(store.activeDb)
       }
@@ -526,8 +529,13 @@ function clicCtxMenu(item: string) {
       break
     case 'Create':
       // lvl2 (Tables) — создать новую таблицу
-      if (store.activeDb) {
+      if (el.type === 'lvl2' && store.activeDb) {
         store.openEditTableTab(store.activeDb, null)
+      }
+      // lvl4 (Indices) — создать индекс для таблицы
+      if (el.type === 'lvl4' && el._rawTable?.tablename && el._rawTable._parentPort) {
+        const db = store.dblist.find((d) => d.port === el._rawTable._parentPort) || null
+        store.openCreateIndexTab(db, el._rawTable.tablename)
       }
       break
     case 'Modify structure':

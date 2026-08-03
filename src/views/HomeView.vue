@@ -159,6 +159,11 @@
                 :tab="store.activeTab"
                 style="height: 100%"
               />
+              <EditIndex
+                v-else-if="store.activeTab?.type === 'edit-index'"
+                :tab="store.activeTab"
+                style="height: 100%"
+              />
               <splitpanes v-else class="default-theme" horizontal>
                 <pane :size="50" :min-size="10" style="overflow: hidden">
                   <SqlEditor
@@ -375,6 +380,17 @@
       </v-card>
     </v-dialog>
 
+    <v-dialog v-model="store.deleteIndexConfirm.show" max-width="420">
+      <v-card>
+        <v-card-title>Confirm delete index</v-card-title>
+        <v-card-text>{{ store.deleteIndexConfirm.message }}</v-card-text>
+        <v-card-actions>
+          <v-btn @click="store.deleteIndexConfirm.show = false">Cancel</v-btn>
+          <v-btn color="error" @click="store.proceedDeleteIndex()">Delete</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
+
     <v-dialog v-model="store.infoDialog.show" max-width="400">
       <v-card>
         <v-card-title>Database info</v-card-title>
@@ -425,6 +441,7 @@ import LeftMenu from '@/components/LeftMenu.vue'
 import SqlEditor from '@/components/SqlEditor.vue'
 import ResultGrid from '@/components/ResultGrid.vue'
 import EditTable from '@/components/EditTable.vue'
+import EditIndex from '@/components/EditIndex.vue'
 import { Splitpanes, Pane } from 'splitpanes'
 import { pendingRequests } from '@/api/client'
 import 'splitpanes/dist/splitpanes.css'
