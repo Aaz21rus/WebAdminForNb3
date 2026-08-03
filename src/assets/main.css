@@ -6,3 +6,15 @@ body {
 html {
   overflow: hidden;
 }
+
+/* === GitHub Dark палитра === */
+:root {
+  --dark-bg: #0d1117; /* основной фон */
+  --dark-surface: #161b22; /* поверхности: вкладки, панели */
+  --dark-control: #21262d; /* элементы управления: кнопки */
+  --dark-border: #30363d; /* границы */
+  --dark-text: #c9d1d9; /* основной текст */
+  --dark-text-muted: #8b949e; /* вторичный текст */
+  --dark-accent: #58a6ff; /* акцент: заголовки, ссылки */
+  --dark-hover: rgba(255, 255, 255, 0.06); /* hover */
+}

@@ -560,8 +560,8 @@ body {
   background-color: white;
 }
 .v-system-bar.dark-bar {
-  background-color: #1e1e1e;
-  border-bottom: 1px solid #333;
+  background-color: var(--dark-bg);
+  border-bottom: 1px solid var(--dark-border);
 }
 .v-system-bar2 {
   display: flex;
@@ -575,11 +575,11 @@ body {
   white-space: nowrap;
 }
 .v-system-bar2.dark-bar2 {
-  background-color: #1e1e1e;
-  border-bottom: 1px solid #333;
+  background-color: var(--dark-bg);
+  border-bottom: 1px solid var(--dark-border);
 }
 .dark-text {
-  color: #ccc !important;
+  color: var(--dark-text) !important;
 }
 .panelbutton {
   color: #000;
@@ -627,13 +627,13 @@ body {
   color: #555;
 }
 .v-theme--dark .splitpanes.default-theme .splitpanes__pane {
-  background-color: #1e1e1e !important;
-  color: #ccc !important;
+  background-color: var(--dark-bg) !important;
+  color: var(--dark-text) !important;
 }
 .v-theme--dark .default-theme.splitpanes--horizontal > .splitpanes__splitter,
 .v-theme--dark .default-theme.splitpanes--vertical > .splitpanes__splitter {
-  border-color: #444;
-  background: #333;
+  border-color: var(--dark-border);
+  background: var(--dark-border);
 }
 .default-theme.splitpanes--vertical > .splitpanes__splitter,
 .default-theme .splitpanes--vertical > .splitpanes__splitter {
@@ -653,7 +653,7 @@ body {
   flex-direction: column;
 }
 .left-pane.dark-bg {
-  background-color: #1e1e1e;
+  background-color: var(--dark-bg);
 }
 .tabs-bar {
   display: flex;
@@ -663,8 +663,8 @@ body {
   flex-shrink: 0;
 }
 .tabs-bar.dark-bg {
-  background-color: #1e1e1e;
-  border-bottom: 2px solid #333;
+  background-color: var(--dark-bg);
+  border-bottom: 2px solid var(--dark-border);
 }
 .tab-item {
   display: flex;
@@ -696,13 +696,13 @@ body {
   color: red;
 }
 .dark-tab {
-  color: #ccc;
-  background-color: #2a2a2a;
-  border-right: 1px solid #444;
+  color: var(--dark-text);
+  background-color: var(--dark-surface);
+  border-right: 1px solid var(--dark-border);
 }
 .dark-tab.tab-active {
-  background-color: #1e1e1e;
-  border-bottom: 2px solid #1e1e1e;
+  background-color: var(--dark-bg);
+  border-bottom: 2px solid var(--dark-bg);
 }
 .right-pane {
   flex: 1;
@@ -716,7 +716,7 @@ body {
   overflow: hidden;
 }
 .right-pane.dark-bg {
-  background-color: #1e1e1e;
+  background-color: var(--dark-bg);
 }
 .statusbar {
   height: 28px;
@@ -753,7 +753,7 @@ body {
   color: white;
 }
 .dark-bar .menubaritem {
-  color: #ccc;
+  color: var(--dark-text);
 }
 .menubaritem {
   padding: 4pt 0.5em 4pt 0.5em !important;
@@ -762,7 +762,7 @@ body {
   color: #555;
 }
 .dark-bar .menubaritem {
-  color: #ccc;
+  color: var(--dark-text);
 }
 .info-line {
   padding: 4px 0;

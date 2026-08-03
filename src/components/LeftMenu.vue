@@ -1,18 +1,41 @@
 <template>
-  <div class="elWrap" :class="{ darkTheme: store.dark }" style="height: 100%" @contextmenu.prevent @click.left="showMenu = false">
-    <div ref="scrollContainerRef" class="scroll-container" @scroll="onScroll" :style="{ height: containerPxHeight + 'px' }">
+  <div
+    class="elWrap"
+    :class="{ darkTheme: store.dark }"
+    style="height: 100%"
+    @contextmenu.prevent
+    @click.left="showMenu = false"
+  >
+    <div
+      ref="scrollContainerRef"
+      class="scroll-container"
+      @scroll="onScroll"
+      :style="{ height: containerPxHeight + 'px' }"
+    >
       <div class="spacer" :style="{ height: totalHeight + 'px' }" />
       <div class="items-wrapper" :style="{ transform: 'translateY(' + offsetY + 'px)' }">
-        <div v-for="it in visibleItems" :key="it.id"
+        <div
+          v-for="it in visibleItems"
+          :key="it.id"
           :class="['treerow ' + it.node.type, it.node.choseEl ? 'clkEl' : '']"
           @click="clickEem(it.node)"
-          @contextmenu.prevent="getDbName(it.node), showCntx($event, it.node)"
+          @contextmenu.prevent="(getDbName(it.node), showCntx($event, it.node))"
         >
-          <span :class="classGet(it.node)">{{ it.node.name }} {{ it.node._isVirtual ? '' : it.node.port }}</span>
-          <span v-if="it.node.type === 'lvl2'">({{ it.node.expandedY ? it.node.expandedY - 1 : 0 }})</span>
-          <span v-if="it.node.type === 'lvl4' && it.node.name === 'Columns'">({{ it.node.expandedY ? it.node.expandedY - 1 : 0 }})</span>
-          <span v-if="it.node.type === 'lvl4' && it.node.name === 'Indices'">({{ it.node.expandedY ? it.node.expandedY - 1 : 0 }})</span>
-          <span v-if="it.node.type === 'lvl5' && it.node.fld" class="otherinfo">{{ typePrecision(it.node.fld) }}</span>
+          <span :class="classGet(it.node)"
+            >{{ it.node.name }} {{ it.node._isVirtual ? '' : it.node.port }}</span
+          >
+          <span v-if="it.node.type === 'lvl2'"
+            >({{ it.node.expandedY ? it.node.expandedY - 1 : 0 }})</span
+          >
+          <span v-if="it.node.type === 'lvl4' && it.node.name === 'Columns'"
+            >({{ it.node.expandedY ? it.node.expandedY - 1 : 0 }})</span
+          >
+          <span v-if="it.node.type === 'lvl4' && it.node.name === 'Indices'"
+            >({{ it.node.expandedY ? it.node.expandedY - 1 : 0 }})</span
+          >
+          <span v-if="it.node.type === 'lvl5' && it.node.fld" class="otherinfo">{{
+            typePrecision(it.node.fld)
+          }}</span>
         </div>
       </div>
     </div>
@@ -27,7 +50,9 @@
         :key="index"
         class="context-menu-item"
         @click="clicCtxMenu(item)"
-      >{{ item }}</div>
+      >
+        {{ item }}
+      </div>
     </div>
   </div>
 </template>
@@ -113,7 +138,13 @@ function buildVisibleRange(start: number, end: number): FlatItem[] {
         const rawTables = store.rawTablesByPort[node.port]
         const isTblExp = !!tablesExpanded[node.port]
         const tableCount = rawTables ? rawTables.length : 0
-        const tn = { name: 'Tables', type: 'lvl2', expanded: isTblExp, expandedY: tableCount + 1, _parentPort: node.port }
+        const tn = {
+          name: 'Tables',
+          type: 'lvl2',
+          expanded: isTblExp,
+          expandedY: tableCount + 1,
+          _parentPort: node.port,
+        }
         // Tables
         if (globalIdx >= start) {
           result.push({ id: `tables-${counter++}`, node: tn, depth: depth + 1 })
@@ -128,12 +159,15 @@ function buildVisibleRange(start: number, end: number): FlatItem[] {
               result.push({
                 id: `t-${t.tablename}-${counter++}`,
                 node: {
-                  name: t.tablename, type: 'lvl3',
-                  _y: 1, _expandedY: 3,
+                  name: t.tablename,
+                  type: 'lvl3',
+                  _y: 1,
+                  _expandedY: 3,
                   _expanded: t._expanded || false,
                   _parentPort: node.port,
                   _rawTable: t,
-                  y: 1, expandedY: 3,
+                  y: 1,
+                  expandedY: 3,
                   expanded: t._expanded || false,
                   choseEl: false,
                 },
@@ -148,7 +182,16 @@ function buildVisibleRange(start: number, end: number): FlatItem[] {
               if (globalIdx >= start) {
                 result.push({
                   id: `c-${t.tablename}-${counter++}`,
-                  node: { name: 'Columns', type: 'lvl4', y: 1, expandedY: t._columnsExpandedY || 1, expanded: t._columnsExpanded || false, choseEl: false, _isVirtual: true, _rawTable: t },
+                  node: {
+                    name: 'Columns',
+                    type: 'lvl4',
+                    y: 1,
+                    expandedY: t._columnsExpandedY || 1,
+                    expanded: t._columnsExpanded || false,
+                    choseEl: false,
+                    _isVirtual: true,
+                    _rawTable: t,
+                  },
                   depth: depth + 3,
                 })
               }
@@ -174,7 +217,16 @@ function buildVisibleRange(start: number, end: number): FlatItem[] {
               if (globalIdx >= start) {
                 result.push({
                   id: `i-${t.tablename}-${counter++}`,
-                  node: { name: 'Indices', type: 'lvl4', y: 1, expandedY: t._indicesExpandedY || 1, expanded: t._indicesExpanded || false, choseEl: false, _isVirtual: true, _rawTable: t },
+                  node: {
+                    name: 'Indices',
+                    type: 'lvl4',
+                    y: 1,
+                    expandedY: t._indicesExpandedY || 1,
+                    expanded: t._indicesExpanded || false,
+                    choseEl: false,
+                    _isVirtual: true,
+                    _rawTable: t,
+                  },
                   depth: depth + 3,
                 })
               }
@@ -187,7 +239,16 @@ function buildVisibleRange(start: number, end: number): FlatItem[] {
                   if (globalIdx >= start) {
                     result.push({
                       id: `idx-${t.tablename}-${idx.name}-${counter++}`,
-                      node: { ...idx, y: 1, expandedY: idx._expandedY || 1, expanded: idx._expanded || false, choseEl: false, _isVirtual: true, type: 'lvl5', _rawIdx: idx },
+                      node: {
+                        ...idx,
+                        y: 1,
+                        expandedY: idx._expandedY || 1,
+                        expanded: idx._expanded || false,
+                        choseEl: false,
+                        _isVirtual: true,
+                        type: 'lvl5',
+                        _rawIdx: idx,
+                      },
                       depth: depth + 4,
                     })
                   }
@@ -201,7 +262,13 @@ function buildVisibleRange(start: number, end: number): FlatItem[] {
                         const fieldName = typeof cf === 'string' ? cf : cf?.name || ''
                         result.push({
                           id: `icf-${t.tablename}-${idx.name}-${fieldName}-${counter++}`,
-                          node: { name: fieldName, type: 'lvl6', y: 1, expandedY: 1, choseEl: false },
+                          node: {
+                            name: fieldName,
+                            type: 'lvl6',
+                            y: 1,
+                            expandedY: 1,
+                            choseEl: false,
+                          },
                           depth: depth + 4, // lvl6 на уровне lvl5
                         })
                       }
@@ -274,15 +341,26 @@ function updatePxHeight() {
 onMounted(() => window.addEventListener('resize', updatePxHeight))
 onBeforeUnmount(() => window.removeEventListener('resize', updatePxHeight))
 
-watch(() => store.menuList, () => rebuildVisible(), { deep: true })
+watch(
+  () => store.menuList,
+  () => rebuildVisible(),
+  { deep: true },
+)
 
 // При обновлении списка БД (start/stop/delete/refresh) — сбрасываем состояние раскрытия
-watch(() => store.dblist, () => {
-  Object.keys(dbExpanded).forEach(k => { dbExpanded[Number(k)] = false })
-  Object.keys(tablesExpanded).forEach(k => { tablesExpanded[Number(k)] = false })
-  invalidateHeight()
-  rebuildVisible()
-})
+watch(
+  () => store.dblist,
+  () => {
+    Object.keys(dbExpanded).forEach((k) => {
+      dbExpanded[Number(k)] = false
+    })
+    Object.keys(tablesExpanded).forEach((k) => {
+      tablesExpanded[Number(k)] = false
+    })
+    invalidateHeight()
+    rebuildVisible()
+  },
+)
 // === Методы ===
 
 const showMenu = ref(false)
@@ -300,17 +378,31 @@ const itemsLvl5 = ['Delete']
 function typePrecision(fld: any) {
   if (!fld) return ''
   const typemap: Record<string, string> = {
-    '1-0': 'varchar', '2-0': 'int', '3-0': 'bigint', '4-0': 'double',
-    '5-0': 'datetime', '6-0': 'bit', '7-0': 'date', '9-0': 'varbinary',
-    '10-0': 'nvarchar', '11-0': 'rowversion', '12-0': 'decimal',
+    '1-0': 'varchar',
+    '2-0': 'int',
+    '3-0': 'bigint',
+    '4-0': 'double',
+    '5-0': 'datetime',
+    '6-0': 'bit',
+    '7-0': 'date',
+    '9-0': 'varbinary',
+    '10-0': 'nvarchar',
+    '11-0': 'rowversion',
+    '12-0': 'decimal',
   }
   const key = `${fld.type}-${fld.scale}`
   let type = typemap[key] || 'unknown'
   let val = ''
   if (fld.precision !== 0 && fld.precision !== -1) {
-    if (fld.type === 12) { type = 'decimal'; val = ` (${fld.precision},${fld.scale}) ` }
-    else { val = ` (${fld.precision}) ` }
-  } else if (fld.precision === -1) { val = ' (max) ' }
+    if (fld.type === 12) {
+      type = 'decimal'
+      val = ` (${fld.precision},${fld.scale}) `
+    } else {
+      val = ` (${fld.precision}) `
+    }
+  } else if (fld.precision === -1) {
+    val = ' (max) '
+  }
   const nullable = fld.nullable === 1 ? '' : ' NOT'
   return `[${type}${val}${nullable} NULL]`
 }
@@ -357,7 +449,7 @@ async function clickEem(el: any) {
 
   // lvl2 — Tables
   if (el.type === 'lvl2') {
-    if (el._parentPort) store.setActiveDb(el._parentPort)    
+    if (el._parentPort) store.setActiveDb(el._parentPort)
     if (el._parentPort) {
       tablesExpanded[el._parentPort] = !tablesExpanded[el._parentPort]
     }
@@ -415,27 +507,31 @@ async function clickEem(el: any) {
 function getDbName(obj: any) {
   // Для виртуальных lvl4 (Columns/Indices) — ищем через _rawTable
   if (obj._isVirtual && obj._rawTable && obj._rawTable._parentPort) {
-    store.activeDb = store.dblist.find(db => db.port === obj._rawTable._parentPort) || null
+    store.activeDb = store.dblist.find((db) => db.port === obj._rawTable._parentPort) || null
     return
   }
   if (obj.type === 'lvl1') {
-    store.activeDb = store.dblist.find(db => db.port === obj.port) || null
+    store.activeDb = store.dblist.find((db) => db.port === obj.port) || null
     return
   }
   // Для виртуальных lvl3 — parentPort
   if (obj._isVirtual && obj._parentPort) {
-    store.activeDb = store.dblist.find(db => db.port === obj._parentPort) || null
+    store.activeDb = store.dblist.find((db) => db.port === obj._parentPort) || null
     return
   }
   let current = obj
   while (current) {
     if (current.type === 'lvl1') {
-      store.activeDb = store.dblist.find(db => db.port === current.port) || null
+      store.activeDb = store.dblist.find((db) => db.port === current.port) || null
       return
     }
     if (current.parentId) {
-      current = store.menuList.find((m: any) => m.port === current.parentId || m.id === current.parentId)
-    } else { break }
+      current = store.menuList.find(
+        (m: any) => m.port === current.parentId || m.id === current.parentId,
+      )
+    } else {
+      break
+    }
   }
 }
 
@@ -449,7 +545,9 @@ function showCntx(event: MouseEvent, el: any) {
       if (el.run) items.value.splice(2, 1)
       else items.value.splice(1, 1)
       break
-    case 'lvl2': items.value = [...itemsLvl2]; break
+    case 'lvl2':
+      items.value = [...itemsLvl2]
+      break
     case 'lvl4':
       if (el.name === 'Indices') items.value = [...itemsLvl2]
       else return
@@ -463,7 +561,8 @@ function showCntx(event: MouseEvent, el: any) {
       if (el._rawIdx) items.value = [...itemsLvl5]
       else return
       break
-    default: return
+    default:
+      return
   }
 
   x.value = event.clientX
@@ -564,33 +663,135 @@ function clicCtxMenu(item: string) {
 </script>
 
 <style scoped>
-.otherinfo { color: blueviolet; font-size: 11px; }
-.context-menu-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 999; }
-.context-menu { position: fixed; background: white; border: 1px solid #ccc; border-radius: 4px; box-shadow: 0 2px 8px rgba(0,0,0,0.15); padding: 4px 0; min-width: 140px; z-index: 1000; }
-.context-menu-item { padding: 6px 16px; cursor: pointer; font-size: 13px; color: #555; white-space: nowrap; }
-.context-menu-item:hover { background: rgba(127,127,127,0.75); color: white; }
+.otherinfo {
+  color: blueviolet;
+  font-size: 11px;
+}
+.context-menu-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 999;
+}
+.context-menu {
+  position: fixed;
+  background: white;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+  padding: 4px 0;
+  min-width: 140px;
+  z-index: 1000;
+}
+.context-menu-item {
+  padding: 6px 16px;
+  cursor: pointer;
+  font-size: 13px;
+  color: #555;
+  white-space: nowrap;
+}
+.context-menu-item:hover {
+  background: rgba(127, 127, 127, 0.75);
+  color: white;
+}
 
-.elWrap { width: 100%; height: 100%; position: relative; overflow: hidden; }
-.scroll-container { overflow-y: auto; overflow-x: hidden; position: relative; }
-.spacer { pointer-events: none; }
-.items-wrapper { position: absolute; top: 0; left: 0; right: 0; will-change: transform; }
-.darkTheme { background-color: rgb(20, 20, 20); }
-.v-list-item__title { font-size: 13px; }
-.v-list-item { min-height: 20px; cursor: pointer; padding: 0 10px; }
-.v-list-item:hover { background: rgba(127,127,127,0.75); }
-.v-list-item:hover .v-list-item__title { color: white; }
-.clkEl { background: rgba(127,127,127,0.75); }
-.treerow { white-space: nowrap; width: 100%; cursor: pointer; height: 20px; line-height: 20px; }
-.treerow:hover { background-color: rgba(127,127,127,0.75); }
-.lvl1 { padding-left: 14px; }
-.lvl2 { padding-left: 27px; }
-.lvl3 { padding-left: 40px; }
-.lvl4 { padding-left: 53px; }
-.lvl5 { padding-left: 66px; }
-.lvl6 { padding-left: 79px; }
-.db.collapsed::before { content: "+"; display: inline-block; font-size: 15px; font-weight: 900; color: #326690; margin-right: 5px; width: 8px; }
-.db.expanded::before { content: "-"; display: inline-block; font-size: 15px; font-weight: 900; color: #326690; margin-right: 5px; width: 8px; }
-.db.stop::before { content: ""; }
-.db.stop { opacity: 0.5; }
-.otherinfo { color: blueviolet; font-size: 11px; }
+.elWrap {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  overflow: hidden;
+}
+.scroll-container {
+  overflow-y: auto;
+  overflow-x: hidden;
+  position: relative;
+}
+.spacer {
+  pointer-events: none;
+}
+.items-wrapper {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  will-change: transform;
+}
+.darkTheme {
+  background-color: var(--dark-bg);
+}
+.v-list-item__title {
+  font-size: 13px;
+}
+.v-list-item {
+  min-height: 20px;
+  cursor: pointer;
+  padding: 0 10px;
+}
+.v-list-item:hover {
+  background: rgba(127, 127, 127, 0.75);
+}
+.v-list-item:hover .v-list-item__title {
+  color: white;
+}
+.clkEl {
+  background: rgba(127, 127, 127, 0.75);
+}
+.treerow {
+  white-space: nowrap;
+  width: 100%;
+  cursor: pointer;
+  height: 20px;
+  line-height: 20px;
+}
+.treerow:hover {
+  background-color: rgba(127, 127, 127, 0.75);
+}
+.lvl1 {
+  padding-left: 14px;
+}
+.lvl2 {
+  padding-left: 27px;
+}
+.lvl3 {
+  padding-left: 40px;
+}
+.lvl4 {
+  padding-left: 53px;
+}
+.lvl5 {
+  padding-left: 66px;
+}
+.lvl6 {
+  padding-left: 79px;
+}
+.db.collapsed::before {
+  content: '+';
+  display: inline-block;
+  font-size: 15px;
+  font-weight: 900;
+  color: #326690;
+  margin-right: 5px;
+  width: 8px;
+}
+.db.expanded::before {
+  content: '-';
+  display: inline-block;
+  font-size: 15px;
+  font-weight: 900;
+  color: #326690;
+  margin-right: 5px;
+  width: 8px;
+}
+.db.stop::before {
+  content: '';
+}
+.db.stop {
+  opacity: 0.5;
+}
+.otherinfo {
+  color: blueviolet;
+  font-size: 11px;
+}
 </style>

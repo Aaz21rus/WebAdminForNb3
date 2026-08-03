@@ -293,7 +293,7 @@ function onMenuItemClick(item: string) {
   position: relative;
 }
 .db-tree.dark-theme {
-  background-color: #1e1e1e;
+  background-color: var(--dark-bg);
 }
 
 .scroller {
