@@ -5,12 +5,13 @@
       @update:model-value="$emit('update:modelValue', $event)"
       :extensions="extensions"
       :disabled="disabled"
+      @ready="onReady"
     />
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, watch, nextTick, onMounted } from 'vue'
 import { Codemirror } from 'vue-codemirror'
 import { sql } from '@codemirror/lang-sql'
 import { oneDark } from '@codemirror/theme-one-dark'
@@ -28,6 +29,25 @@ defineEmits<{
 
 const store = useAppStore()
 const editorRef = ref<HTMLElement | null>(null)
+const view = ref<EditorView | null>(null)
+
+function onReady(payload: { view: EditorView }) {
+  view.value = payload.view
+}
+
+// При смене активной вкладки — курсор в конец содержимого (после восстановления/переключения)
+watch(
+  () => store.activeTab?.id,
+  () => {
+    nextTick(() => {
+      const v = view.value
+      if (!v) return
+      const end = v.state.doc.length
+      v.dispatch({ selection: { anchor: end } })
+      v.focus()
+    })
+  },
+)
 
 onMounted(() => {
   const parent = editorRef.value?.parentElement
