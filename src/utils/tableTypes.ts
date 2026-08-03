@@ -52,6 +52,7 @@ export interface ServerField {
   scale: number
   seed?: number
   increment?: number
+  defaultvalue?: string
 }
 
 /**
@@ -94,4 +95,45 @@ export function isNameValid(name: string): boolean {
     if (valid.indexOf(name.charAt(i)) === -1) return false
   }
   return true
+}
+
+/** DEFAULT-выражение для типа (перенесено из старого ScriptCreateTbl) */
+function defaultValueExpr(fld: ServerField): string {
+  if (!fld.defaultvalue) return ''
+  switch (+fld.type) {
+    case 5: // datetime
+    case 7: // date
+      return ` DEFAULT '${fld.defaultvalue}'`
+    default:
+      return ` DEFAULT N'${fld.defaultvalue}'`
+  }
+}
+
+/**
+ * Сгенерировать CREATE TABLE скрипт из полей (для контекстного меню "Create table").
+ * Чистая замена монструозного switch из старого ScriptCreateTbl.
+ */
+export function buildCreateTableScript(tablename: string, fields: ServerField[]): string {
+  const lines = fields.map((f) => {
+    let line = `    [${f.name}] ${typePrecision(f)}`
+
+    if (f.nullable === 0) line += ' NOT NULL'
+    else line += ' NULL'
+
+    line += defaultValueExpr(f)
+
+    if (f.subtype === 1) {
+      line += ' PRIMARY KEY'
+    } else if (f.subtype === 2 && f.linktable) {
+      line += `, FOREIGN KEY([${f.name}]) REFERENCES [${f.linktable}]`
+    }
+
+    if (f.increment && f.increment > 0) {
+      line += ` IDENTITY(${f.seed || 1},${f.increment})`
+    }
+
+    return line
+  })
+
+  return `CREATE TABLE [${tablename}] (\n${lines.join(',\n')}\n);`
 }
