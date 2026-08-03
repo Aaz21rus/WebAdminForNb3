@@ -62,11 +62,11 @@
             </td>
             <td class="cell">
               <v-checkbox
-                v-model="item.identity.bool"
+                :model-value="item.identity.bool"
                 :disabled="checkIdnt(ix)"
                 hide-details
                 density="compact"
-                @click.stop
+                @click.stop="onIdentityClick(ix, item.identity.bool)"
               />
             </td>
             <td class="cell">
@@ -92,11 +92,45 @@
 
       <v-alert v-if="errorMsg" type="error" density="compact" class="mt-2">{{ errorMsg }}</v-alert>
     </div>
+
+    <!-- Identity диалог -->
+    <v-dialog v-model="identityDialog.show" max-width="360">
+      <v-card>
+        <v-card-title>Identity</v-card-title>
+        <v-card-text>
+          <p class="mb-2">Increment</p>
+          <v-text-field
+            v-model.number="identityDialog.increment"
+            type="number"
+            :error="identityInvalid"
+            density="compact"
+            variant="outlined"
+            hide-details
+          />
+          <p class="mt-4 mb-2">Seed</p>
+          <v-text-field
+            v-model.number="identityDialog.seed"
+            type="number"
+            :error="identityInvalid"
+            density="compact"
+            variant="outlined"
+            hide-details
+          />
+          <p v-if="identityInvalid" class="text-error mt-2 mb-0" style="font-size: 12px">
+            Minimum allowed value for Seed and Increment is 1
+          </p>
+        </v-card-text>
+        <v-card-actions>
+          <v-btn @click="cancelIdentity">Cancel</v-btn>
+          <v-btn color="primary" :disabled="identityInvalid" @click="saveIdentity">OK</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, watch, onMounted } from 'vue'
+import { ref, computed, watch, onMounted } from 'vue'
 import { useAppStore } from '@/stores/app'
 import { TYPES_ARR, isNameValid, typePrecision, type ServerField } from '@/utils/tableTypes'
 
@@ -132,6 +166,23 @@ const tablesArr = ref<string[]>([])
 let originalFields: ServerField[] = []
 const isEditMode = () => !!props.tab.table
 
+// Identity диалог
+const identityDialog = ref<{ show: boolean; ix: number; seed: number; increment: number }>({
+  show: false,
+  ix: -1,
+  seed: 0,
+  increment: 0,
+})
+const identityInvalid = computed(
+  () =>
+    !identityDialog.value.seed ||
+    !identityDialog.value.increment ||
+    identityDialog.value.seed <= 0 ||
+    identityDialog.value.increment <= 0 ||
+    isNaN(identityDialog.value.seed) ||
+    isNaN(identityDialog.value.increment),
+)
+
 function newRow(): ColumnRow {
   return {
     name: '',
@@ -139,7 +190,8 @@ function newRow(): ColumnRow {
     pk: false,
     fk: false,
     linktable: '',
-    identity: { bool: false, seed: 1, increment: 1 },
+    // 0 = пустое значение по умолчанию; пользователь вводит >= 1 в диалоге
+    identity: { bool: false, seed: 0, increment: 0 },
     nullable: false,
   }
 }
@@ -179,6 +231,41 @@ function checkIdnt(ix: number): boolean {
   const idntIx = items.value.findIndex((i) => i.identity.bool)
   if (idntIx === -1) return false
   return idntIx !== ix
+}
+
+/** Клик по чекбоксу Identity: включение открывает диалог, снятие — просто false */
+function onIdentityClick(ix: number, current: boolean) {
+  const item = items.value[ix]
+  if (!item) return
+  if (current) {
+    // Снимаем — просто выключаем
+    item.identity.bool = false
+    return
+  }
+  // Включаем — показываем диалог с текущими значениями (0 в create, серверные в edit)
+  identityDialog.value = {
+    show: true,
+    ix,
+    seed: item.identity.seed,
+    increment: item.identity.increment,
+  }
+}
+
+function saveIdentity() {
+  if (identityInvalid.value) return
+  const item = items.value[identityDialog.value.ix]
+  if (item) {
+    item.identity.bool = true
+    item.identity.seed = identityDialog.value.seed
+    item.identity.increment = identityDialog.value.increment
+    item.nullable = true
+  }
+  identityDialog.value.show = false
+}
+
+function cancelIdentity() {
+  identityDialog.value.show = false
+  // bool остаётся false, ничего не меняем
 }
 
 function cancelEdit() {
