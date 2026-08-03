@@ -43,6 +43,7 @@
     <div
       v-if="showMenu"
       class="context-menu"
+      :class="{ 'context-menu-dark': store.dark }"
       :style="{ left: x + 'px', top: y + 'px', position: 'fixed', zIndex: 1000 }"
     >
       <div
@@ -695,6 +696,20 @@ function clicCtxMenu(item: string) {
 .context-menu-item:hover {
   background: rgba(127, 127, 127, 0.75);
   color: white;
+}
+
+/* Тёмная тема контекстного меню (GitHub Dark) */
+.context-menu-dark {
+  background: var(--dark-surface);
+  border: 1px solid var(--dark-border);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+}
+.context-menu-dark .context-menu-item {
+  color: var(--dark-text);
+}
+.context-menu-dark .context-menu-item:hover {
+  background: var(--dark-hover);
+  color: var(--dark-text);
 }
 
 .elWrap {
