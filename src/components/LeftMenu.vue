@@ -506,9 +506,9 @@ function clicCtxMenu(item: string) {
       // lvl1 (БД) — удалить базу; lvl3 (таблица) — удалить таблицу; lvl5 (индекс) — удалить индекс
       if (el.type === 'lvl3' && el._parentPort && el._rawTable?.tablename) {
         store.confirmDeleteTable(el._parentPort, el._rawTable.tablename)
-      } else if (el.type === 'lvl5' && el._rawIdx?._rawTable?.tablename && el.name) {
-        const port = el._rawIdx._rawTable._parentPort
-        store.confirmDeleteIndex(port, el._rawIdx._rawTable.tablename, el.name)
+      } else if (el.type === 'lvl5' && el.name && el._rawIdx?.table && store.activeDb) {
+        // Индекс: имя = el.name, таблица = _rawIdx.table, порт из activeDb
+        store.confirmDeleteIndex(store.activeDb.port, el._rawIdx.table, el.name)
       } else if (store.activeDb) {
         store.confirmDeleteDb(store.activeDb)
       }
