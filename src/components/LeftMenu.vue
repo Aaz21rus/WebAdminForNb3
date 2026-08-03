@@ -377,6 +377,20 @@ async function clickEem(el: any) {
     return
   }
 
+  // lvl4 — Columns / Indices (виртуальные, состояние в _rawTable)
+  if (el.type === 'lvl4' && el._rawTable) {
+    const t = el._rawTable
+    if (t._parentPort) store.setActiveDb(t._parentPort)
+    if (el.name === 'Columns') {
+      t._columnsExpanded = !t._columnsExpanded
+    } else if (el.name === 'Indices') {
+      t._indicesExpanded = !t._indicesExpanded
+    }
+    invalidateHeight()
+    rebuildVisible()
+    return
+  }
+
   // lvl5 — индекс (виртуальный)
   // lvl5 — индекс (виртуальный)
   if (el.type === 'lvl5') {
