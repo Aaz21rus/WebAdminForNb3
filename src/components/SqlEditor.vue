@@ -14,9 +14,9 @@
 import { ref, computed, watch, nextTick, onMounted } from 'vue'
 import { Codemirror } from 'vue-codemirror'
 import { sql } from '@codemirror/lang-sql'
-import { oneDark } from '@codemirror/theme-one-dark'
 import { EditorView } from 'codemirror'
 import { useAppStore } from '@/stores/app'
+import { githubDarkExtensions } from '@/utils/githubDarkTheme'
 
 const props = defineProps<{
   modelValue: string
@@ -66,7 +66,7 @@ onMounted(() => {
 const extensions = computed(() => [
   sql({ upperCaseKeywords: true }),
   EditorView.lineWrapping,
-  store.dark ? oneDark : [],
+  ...(store.dark ? githubDarkExtensions() : []),
 ])
 </script>
 

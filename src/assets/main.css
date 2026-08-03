@@ -18,3 +18,30 @@ html {
   --dark-accent: #58a6ff; /* акцент: заголовки, ссылки */
   --dark-hover: rgba(255, 255, 255, 0.06); /* hover */
 }
+
+/* === AG Grid dark: согласование с GitHub Dark === */
+[data-ag-theme-mode='dark'] {
+  --ag-background-color: var(--dark-bg);
+  --ag-foreground-color: var(--dark-text);
+  --ag-border-color: var(--dark-border);
+  --ag-secondary-border-color: var(--dark-border);
+  --ag-header-background-color: var(--dark-surface);
+  --ag-header-foreground-color: var(--dark-text);
+  --ag-header-column-separator-color: var(--dark-border);
+  --ag-row-hover-color: var(--dark-hover);
+  --ag-row-border-color: var(--dark-border);
+  --ag-odd-row-background-color: var(--dark-bg);
+  --ag-even-row-background-color: var(--dark-bg);
+  --ag-secondary-foreground-color: var(--dark-text-muted);
+  --ag-control-panel-background-color: var(--dark-surface);
+  --ag-input-focus-border-color: var(--dark-accent);
+  --ag-selected-row-background-color: rgba(88, 166, 255, 0.15);
+  --ag-range-selection-background-color: rgba(88, 166, 255, 0.1);
+  --ag-range-selection-border-color: var(--dark-accent);
+  --ag-card-background-color: var(--dark-surface);
+  --ag-chip-background-color: var(--dark-control);
+  --ag-tooltip-background-color: var(--dark-surface);
+  --ag-tooltip-border-color: var(--dark-border);
+  --ag-menu-background-color: var(--dark-surface);
+  --ag-modal-overlay-background-color: rgba(1, 4, 9, 0.66);
+}
