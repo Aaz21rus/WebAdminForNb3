@@ -521,6 +521,18 @@ function clicCtxMenu(item: string) {
         store.openInfoDialog(store.activeDb)
       }
       break
+    case 'Create':
+      // lvl2 (Tables) — создать новую таблицу
+      if (store.activeDb) {
+        store.openEditTableTab(store.activeDb, null)
+      }
+      break
+    case 'Modify structure':
+      // lvl3 (таблица) — редактировать структуру
+      if (store.activeDb && el._rawTable?.tablename) {
+        store.openEditTableTab(store.activeDb, el._rawTable.tablename)
+      }
+      break
     default:
       console.log(`[LeftMenu] Menu click: ${item}`, el)
   }

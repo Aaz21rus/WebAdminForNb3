@@ -1,0 +1,279 @@
+<template>
+  <div class="edit-table" style="height: 100%; overflow: auto">
+    <h4 class="pl-3 pt-3">{{ tab.table ? 'Edit' : 'Create' }} table</h4>
+    <div class="px-3 pb-3">
+      <p class="mb-1">Table name:</p>
+      <v-text-field
+        v-model="nameTbl"
+        :disabled="!!tab.table"
+        :rules="[rulesName.required]"
+        density="compact"
+        variant="outlined"
+        hide-details
+        class="mb-3"
+      />
+
+      <table class="edit-table-grid" style="width: 100%">
+        <thead>
+          <tr>
+            <th class="cell-hdr">Name</th>
+            <th class="cell-hdr">Type</th>
+            <th class="cell-hdr">PK</th>
+            <th class="cell-hdr">FK</th>
+            <th class="cell-hdr">FK table</th>
+            <th class="cell-hdr">Identity</th>
+            <th class="cell-hdr">NOT NULL</th>
+            <th class="cell-hdr"></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="(item, ix) in items" :key="ix">
+            <td class="cell">
+              <v-text-field
+                v-model="item.name"
+                :rules="[rulesName.required]"
+                density="compact"
+                variant="solo-filled"
+                hide-details
+              />
+            </td>
+            <td class="cell" style="min-width: 170px">
+              <v-combobox
+                v-model="item.type"
+                :items="typesArr"
+                density="compact"
+                hide-details
+              />
+            </td>
+            <td class="cell">
+              <v-checkbox v-model="item.pk" :disabled="checkPk(ix)" hide-details density="compact" />
+            </td>
+            <td class="cell">
+              <v-checkbox v-model="item.fk" :disabled="checkFk(ix)" hide-details density="compact" />
+            </td>
+            <td class="cell" style="min-width: 140px">
+              <v-combobox
+                v-model="item.linktable"
+                :items="tablesArr"
+                :disabled="!item.fk"
+                density="compact"
+                hide-details
+              />
+            </td>
+            <td class="cell">
+              <v-checkbox v-model="item.identity.bool" hide-details density="compact" @click.stop />
+            </td>
+            <td class="cell">
+              <v-checkbox v-model="item.nullable" :disabled="checkPkNull(ix)" hide-details density="compact" />
+            </td>
+            <td class="cell">
+              <v-btn variant="text" icon size="small" color="error" @click="delRow(ix)">
+                <v-icon>mdi-close</v-icon>
+              </v-btn>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <v-btn variant="text" color="primary" class="mt-2" @click="addRow">
+        <v-icon>mdi-plus</v-icon> Add column
+      </v-btn>
+
+      <div class="d-flex mt-3 gap-2">
+        <v-btn color="primary" :loading="saving" @click="saveTable">Save</v-btn>
+        <v-btn variant="outlined" @click="cancelEdit">Cancel</v-btn>
+      </div>
+
+      <v-alert v-if="errorMsg" type="error" density="compact" class="mt-2">{{ errorMsg }}</v-alert>
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { ref, onMounted } from 'vue'
+import { useAppStore } from '@/stores/app'
+import { TYPES_ARR, isNameValid, typePrecision, type ServerField } from '@/utils/tableTypes'
+
+const props = defineProps<{
+  tab: {
+    db?: { port: number; dbname: string; dbpath: string }
+    table?: string | null
+  }
+}>()
+
+const store = useAppStore()
+
+interface ColumnRow {
+  name: string
+  type: string
+  pk: boolean
+  fk: boolean
+  linktable: string
+  identity: { bool: boolean; seed: number; increment: number }
+  nullable: boolean
+}
+
+const rulesName = { required: (v: string) => !!v || 'Required' }
+
+const nameTbl = ref<string>('')
+const items = ref<ColumnRow[]>([])
+const saving = ref(false)
+const errorMsg = ref('')
+const typesArr = TYPES_ARR
+
+const tablesArr = ref<string[]>([])
+
+function newRow(): ColumnRow {
+  return {
+    name: '',
+    type: 'int',
+    pk: false,
+    fk: false,
+    linktable: '',
+    identity: { bool: false, seed: 1, increment: 1 },
+    nullable: false,
+  }
+}
+
+function addRow() {
+  items.value.push(newRow())
+}
+
+function delRow(ix: number) {
+  items.value.splice(ix, 1)
+}
+
+function checkPk(ix: number): boolean {
+  const pkIx = items.value.findIndex((i) => i.pk)
+  if (pkIx === -1) return false
+  if (pkIx === ix) return false
+  return true
+}
+
+function checkFk(ix: number): boolean {
+  const pkIx = items.value.findIndex((i) => i.pk)
+  if (pkIx === -1) return false
+  if (pkIx === ix) return true
+  return false
+}
+
+function checkPkNull(ix: number): boolean {
+  const pkIx = items.value.findIndex((i) => i.pk)
+  return pkIx === ix
+}
+
+function cancelEdit() {
+  // Закрываем вкладку
+  const tab = store.tabs.find((t) => t.active)
+  if (tab) store.closeTab(tab.id)
+}
+
+function buildCreateSql(): string | null {
+  if (!isNameValid(nameTbl.value)) {
+    errorMsg.value = 'Enter valid table name'
+    return null
+  }
+  const countRowversion = items.value.filter((i) => i.type === 'rowversion').length
+  if (countRowversion > 1) {
+    errorMsg.value = 'Only one rowversion column is allowed per table'
+    return null
+  }
+  const countIdentity = items.value.filter((i) => i.identity.bool).length
+  if (countIdentity > 1) {
+    errorMsg.value = 'Only one identity column is allowed per table'
+    return null
+  }
+  for (const e of items.value) {
+    if (!isNameValid(e.name)) {
+      errorMsg.value = 'Enter valid column name'
+      return null
+    }
+    if (!e.type) {
+      errorMsg.value = 'Enter column type'
+      return null
+    }
+    if (e.fk && !e.linktable) {
+      errorMsg.value = 'Enter FK table'
+      return null
+    }
+    if (e.identity.bool && e.type !== 'int' && e.type !== 'bigint') {
+      errorMsg.value = 'The data type of the "Identity" column does not belong to the "INT" or "BIGINT" types'
+      return null
+    }
+  }
+  const cols = items.value.map((e) => {
+    let cmd = `[${e.name}] ${e.type}`
+    if (e.identity.bool) cmd += ` IDENTITY(${e.identity.seed},${e.identity.increment})`
+    if (e.pk) cmd += ' PRIMARY KEY'
+    if (e.nullable) cmd += ' NOT NULL'
+    if (e.fk) cmd += ` , FOREIGN KEY([${e.name}]) REFERENCES ${e.linktable}`
+    return cmd
+  })
+  return `CREATE TABLE [${nameTbl.value}] (${cols.join(',')})`
+}
+
+async function saveTable() {
+  errorMsg.value = ''
+  if (!props.tab.db) {
+    errorMsg.value = 'No database selected'
+    return
+  }
+  const sql = buildCreateSql()
+  if (!sql) return
+  saving.value = true
+  try {
+    const err = await store.executeDdl(sql, props.tab.db.port)
+    if (err) {
+      errorMsg.value = err
+      return
+    }
+    store.showSnackbar(`Table ${nameTbl.value} created`)
+    // Обновляем схему и закрываем вкладку
+    await store.loadDbTables(props.tab.db.port)
+    const tab = store.tabs.find((t) => t.active)
+    if (tab) store.closeTab(tab.id)
+  } finally {
+    saving.value = false
+  }
+}
+
+onMounted(() => {
+  if (!props.tab.db) return
+  // Список таблиц для FK
+  const rawTables = store.rawTablesByPort[props.tab.db.port] || []
+  tablesArr.value = rawTables.map((t: any) => t.tablename)
+
+  if (props.tab.table) {
+    // Edit mode: грузим существующие поля
+    const raw = rawTables.find((t: any) => t.tablename === props.tab.table)
+    nameTbl.value = props.tab.table
+    if (raw && raw.fields) {
+      items.value = (raw.fields as ServerField[]).map((f) => ({
+        name: f.name,
+        type: typePrecision(f),
+        pk: f.subtype === 1,
+        fk: f.subtype === 2,
+        linktable: f.linktable || '',
+        identity: { bool: !!f.increment, seed: f.seed || 1, increment: f.increment || 1 },
+        nullable: f.nullable === 0 ? false : true,
+      }))
+    }
+  } else {
+    // Create mode: одна пустая строка
+    items.value = [newRow()]
+  }
+})
+</script>
+
+<style scoped>
+.cell-hdr {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 8px;
+  border-bottom: 1px solid #ddd;
+}
+.cell {
+  padding: 2px 6px;
+  border-bottom: 1px solid #eee;
+}
+</style>

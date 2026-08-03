@@ -154,7 +154,12 @@
               </div>
             </div>
             <div class="right-pane-content">
-              <splitpanes class="default-theme" horizontal>
+              <EditTable
+                v-if="store.activeTab?.type === 'edit-table'"
+                :tab="store.activeTab"
+                style="height: 100%"
+              />
+              <splitpanes v-else class="default-theme" horizontal>
                 <pane :size="50" :min-size="10" style="overflow: hidden">
                   <SqlEditor
                     v-if="store.activeTab"
@@ -408,6 +413,7 @@ import { useAppStore } from '@/stores/app'
 import LeftMenu from '@/components/LeftMenu.vue'
 import SqlEditor from '@/components/SqlEditor.vue'
 import ResultGrid from '@/components/ResultGrid.vue'
+import EditTable from '@/components/EditTable.vue'
 import { Splitpanes, Pane } from 'splitpanes'
 import { pendingRequests } from '@/api/client'
 import 'splitpanes/dist/splitpanes.css'

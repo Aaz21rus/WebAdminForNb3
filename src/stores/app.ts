@@ -469,6 +469,29 @@ export const useAppStore = defineStore('app', () => {
     isRunningQuery.value = false
   }
 
+  /** Выполнить DDL (CREATE/ALTER TABLE) для редактора таблиц; возвращает ошибку или null */
+  async function executeDdl(sql: string, port: number): Promise<string | null> {
+    if (!guid.value || !token.value) return 'Not authenticated'
+    let idconn = lastIdconnect.value
+    if (idconn === null) {
+      try {
+        const resp = await api.createIdconnect(guid.value, token.value)
+        if (!resp.err && resp.idconnect !== undefined) idconn = resp.idconnect
+      } catch {}
+      if (idconn === null) return 'Failed to create connection'
+      lastIdconnect.value = idconn
+    }
+    try {
+      queryNumber.value++
+      const results = await api.executeSQL(port, sql, idconn, guid.value, token.value, queryNumber.value)
+      const last = results[results.length - 1]
+      if (last?.err) return last.msg || 'Error executing DDL'
+      return null
+    } catch (error: any) {
+      return error.message || 'Failed to execute DDL'
+    }
+  }
+
   async function stopDb(port: number): Promise<void> {
     const db = dblist.value.find((d) => d.port === port)
     if (!db) return
@@ -1031,6 +1054,7 @@ export const useAppStore = defineStore('app', () => {
     activeTab,
     executeCurrentQuery,
     cancelQuery,
+    executeDdl,
     stopDb,
     startDb,
     deleteConfirm,
