@@ -332,6 +332,77 @@ export const useAppStore = defineStore('app', () => {
     }
   }
 
+  // === Сохранение/восстановление вкладок (sessionStorage, как в старом) ===
+  const TABS_STORAGE_KEY = 'webadmin_tabs'
+
+  /** Сохранить вкладки при закрытии/обновлении браузера (beforeunload) */
+  function saveTabsToStorage(): void {
+    try {
+      sessionStorage.setItem(
+        TABS_STORAGE_KEY,
+        JSON.stringify({
+          tabs: tabs.value.map((t) => ({
+            id: t.id,
+            name: t.name,
+            type: t.type,
+            query: t.query,
+            resultMulti: t.resultMulti,
+            error: t.error,
+            status: t.status,
+            db: t.db,
+            table: t.table,
+            // idconnect НЕ сохраняем — он невалиден после рефреша, пересоздаётся
+          })),
+          activeTabId: activeTab.value?.id ?? tabs.value[0]?.id ?? 0,
+          maxId: tabIdCounter,
+        }),
+      )
+    } catch {}
+  }
+
+  /** Восстановить вкладки после loadDBList (вызывается из HomeView) */
+  function restoreTabs(): void {
+    let saved: { tabs: any[]; activeTabId: number; maxId: number } | null = null
+    try {
+      const raw = sessionStorage.getItem(TABS_STORAGE_KEY)
+      if (!raw) return
+      saved = JSON.parse(raw)
+    } catch {
+      return
+    }
+    if (!saved || !Array.isArray(saved.tabs) || saved.tabs.length === 0) return
+
+    // Синхронизируем счётчик id, чтобы новые вкладки не конфликтовали
+    if (saved.maxId && saved.maxId >= tabIdCounter) tabIdCounter = saved.maxId + 1
+
+    // Воссоздаём вкладки (с сохранёнными id, idconnect = null)
+    tabs.value = saved.tabs.map((t) => ({
+      id: t.id,
+      name: t.name || 'Query',
+      type: t.type === 'edit-table' ? 'edit-table' : 'query',
+      query: t.query || '',
+      resultMulti: t.resultMulti || [],
+      error: t.error || '',
+      status: t.status || '',
+      idconnect: null,
+      active: false,
+      db: t.db,
+      table: t.table,
+    }))
+
+    // Ставим активной ту, что была активна на момент закрытия
+    const activeId = saved.activeTabId
+    const active = tabs.value.find((t) => t.id === activeId)
+    if (active) {
+      active.active = true
+    } else if (tabs.value[0]) {
+      tabs.value[0].active = true
+    }
+
+    // Очищаем, чтобы не восстановить повторно
+    sessionStorage.removeItem(TABS_STORAGE_KEY)
+  }
+
   // Save / download query (как в старом: имя вкладки + .txt)
   function saveActiveTab(): void {
     const tab = activeTab.value
@@ -1105,6 +1176,8 @@ export const useAppStore = defineStore('app', () => {
     openEditTableTab,
     openSelectTop1000,
     openCreateTableScript,
+    saveTabsToStorage,
+    restoreTabs,
     tabs,
     activeTab,
     executeCurrentQuery,

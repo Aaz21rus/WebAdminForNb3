@@ -493,6 +493,8 @@ function switchTab(id: number) {
 
 onMounted(async () => {
   await store.loadDBList()
+  // Восстанавливаем вкладки после загрузки списка БД (как в старом)
+  store.restoreTabs()
   if (store.guid && store.token) {
     const { createIdconnect } = await import('@/api/client')
     const resp = await createIdconnect(store.guid, store.token)
@@ -508,6 +510,8 @@ onBeforeUnmount(() => {
 })
 
 function closeAllIdconnects() {
+  // Сохраняем вкладки перед закрытием/обновлением (как в старом)
+  store.saveTabsToStorage()
   const ids = store.tabs.map((t: any) => t.idconnect).filter((id: any) => id !== null) as number[]
   if (ids.length > 0 && store.guid && store.token) {
     import('@/api/client').then(({ closeIdconnect }) => {
