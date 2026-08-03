@@ -61,7 +61,13 @@
               />
             </td>
             <td class="cell">
-              <v-checkbox v-model="item.identity.bool" hide-details density="compact" @click.stop />
+              <v-checkbox
+                v-model="item.identity.bool"
+                :disabled="checkIdnt(ix)"
+                hide-details
+                density="compact"
+                @click.stop
+              />
             </td>
             <td class="cell">
               <v-checkbox v-model="item.nullable" :disabled="checkPkNull(ix)" hide-details density="compact" />
@@ -90,7 +96,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, watch, onMounted } from 'vue'
 import { useAppStore } from '@/stores/app'
 import { TYPES_ARR, isNameValid, typePrecision, type ServerField } from '@/utils/tableTypes'
 
@@ -163,6 +169,16 @@ function checkFk(ix: number): boolean {
 function checkPkNull(ix: number): boolean {
   const pkIx = items.value.findIndex((i) => i.pk)
   return pkIx === ix
+}
+
+/** Identity доступен только для int/bigint, и только одна колонка */
+function checkIdnt(ix: number): boolean {
+  const item = items.value[ix]
+  if (!item) return true
+  if (item.type !== 'int' && item.type !== 'bigint') return true
+  const idntIx = items.value.findIndex((i) => i.identity.bool)
+  if (idntIx === -1) return false
+  return idntIx !== ix
 }
 
 function cancelEdit() {
@@ -328,6 +344,19 @@ async function saveTable() {
     saving.value = false
   }
 }
+
+// Если тип колонки с identity сменили с int/bigint на другой — сбрасываем identity
+watch(
+  () => items.value.map((i) => ({ name: i.name, type: i.type, idn: i.identity.bool })),
+  (rows) => {
+    for (const r of rows) {
+      const item = items.value.find((i) => i.name === r.name)
+      if (item && r.idn && item.type !== 'int' && item.type !== 'bigint') {
+        item.identity.bool = false
+      }
+    }
+  },
+)
 
 onMounted(() => {
   if (!props.tab.db) return
