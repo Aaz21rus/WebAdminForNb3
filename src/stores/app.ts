@@ -121,18 +121,22 @@ export const useAppStore = defineStore('app', () => {
   interface TabItem {
     id: number
     name: string
+    type: 'query' | 'edit-table'
     query: string
     resultMulti: any[]
     error: string
     status: string
     idconnect: number | null
     active: boolean
+    db?: { port: number; dbname: string; dbpath: string }
+    table?: string | null
   }
   let tabIdCounter = 1
   const tabs = ref<TabItem[]>([
     {
       id: 0,
       name: 'Query 1',
+      type: 'query',
       query: '',
       resultMulti: [],
       error: '',
@@ -285,6 +289,7 @@ export const useAppStore = defineStore('app', () => {
     const newTab: TabItem = {
       id: tabIdCounter++,
       name: tabName,
+      type: 'query',
       query,
       resultMulti: [],
       error: '',
@@ -339,6 +344,27 @@ export const useAppStore = defineStore('app', () => {
     document.body.appendChild(pom)
     pom.click()
     document.body.removeChild(pom)
+  }
+
+  // Edit table tab
+  function openEditTableTab(db: { port: number; dbname: string; dbpath: string } | null, table: string | null): void {
+    if (!db) return
+    const dbObj = { port: db.port, dbname: (db as any).dbname || (db as any).name || '', dbpath: db.dbpath || '' }
+    tabs.value.forEach((t) => (t.active = false))
+    const newTab: TabItem = {
+      id: tabIdCounter++,
+      name: table ? table : 'Create table',
+      type: 'edit-table',
+      query: '',
+      resultMulti: [],
+      error: '',
+      status: '',
+      idconnect: null,
+      active: true,
+      db: dbObj,
+      table,
+    }
+    tabs.value.push(newTab)
   }
 
   // SQL query
@@ -1000,6 +1026,7 @@ export const useAppStore = defineStore('app', () => {
     createTab,
     closeTab,
     saveActiveTab,
+    openEditTableTab,
     tabs,
     activeTab,
     executeCurrentQuery,
