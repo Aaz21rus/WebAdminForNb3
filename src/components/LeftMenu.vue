@@ -459,7 +459,8 @@ function showCntx(event: MouseEvent, el: any) {
       items.value = [...itemsLvl3]
       break
     case 'lvl5':
-      if (el.parentType === 'lvl4') items.value = [...itemsLvl5]
+      // Индекс (lvl5 с _rawIdx) — меню Delete; поле (lvl5 с fld) — без меню
+      if (el._rawIdx) items.value = [...itemsLvl5]
       else return
       break
     default: return
