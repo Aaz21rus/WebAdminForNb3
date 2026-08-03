@@ -67,10 +67,6 @@ export const useAppStore = defineStore('app', () => {
     snackbar.value = { show: true, message, color }
   }
 
-  function hideSnackbar(): void {
-    snackbar.value.show = false
-  }
-
   // Backup database
   const backupDialog = ref<{ show: boolean; dbpath: string; error: string }>({
     show: false, dbpath: '', error: '',
@@ -123,8 +119,6 @@ export const useAppStore = defineStore('app', () => {
   const rawIndexesByPort: Record<number, any[]> = {}
 
   const isAuthenticated = computed(() => !!token.value)
-  const hasGuid = computed(() => !!guid.value)
-  const runningDbs = computed(() => dblist.value.filter((db) => db.run))
 
   // Вкладки
   interface TabItem {
@@ -1207,8 +1201,6 @@ export const useAppStore = defineStore('app', () => {
     rawTablesByPort,
     rawIndexesByPort,
     isAuthenticated,
-    hasGuid,
-    runningDbs,
     login,
     loadDBList,
     loadDbTables,
@@ -1219,7 +1211,6 @@ export const useAppStore = defineStore('app', () => {
     clearGlobalError,
     snackbar,
     showSnackbar,
-    hideSnackbar,
     setActiveDb,
     createTab,
     closeTab,
