@@ -3,6 +3,7 @@ import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import * as api from '@/api/client'
 import type { DBListResponse, MenuNode, Table } from '@/types'
+import { buildCreateTableScript } from '@/utils/tableTypes'
 
 export const useAppStore = defineStore('app', () => {
   const router = useRouter()
@@ -365,6 +366,28 @@ export const useAppStore = defineStore('app', () => {
       table,
     }
     tabs.value.push(newTab)
+  }
+
+  // Контекстные команды lvl3 (таблица)
+  /** Новая query-вкладка с SELECT TOP 1000 + автозапуск */
+  function openSelectTop1000(port: number, tableName: string): void {
+    createTab(undefined, `SELECT TOP 1000 * FROM [${tableName}];`)
+    // Выполнить после того, как idconnect готов (createTab создаёт его async)
+    setTimeout(() => {
+      executeCurrentQuery()
+    }, 100)
+  }
+
+  /** Новая query-вкладка со скриптом CREATE TABLE (генерируется из схемы) */
+  function openCreateTableScript(port: number, tableName: string): void {
+    const rawTables = rawTablesByPort[port] || []
+    const raw = rawTables.find((t: any) => t.tablename === tableName)
+    if (!raw || !raw.fields) {
+      setGlobalError(`Table ${tableName} schema not loaded`)
+      return
+    }
+    const sql = buildCreateTableScript(tableName, raw.fields as any[])
+    createTab(undefined, sql)
   }
 
   // SQL query
@@ -1050,6 +1073,8 @@ export const useAppStore = defineStore('app', () => {
     closeTab,
     saveActiveTab,
     openEditTableTab,
+    openSelectTop1000,
+    openCreateTableScript,
     tabs,
     activeTab,
     executeCurrentQuery,
