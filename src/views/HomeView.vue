@@ -139,7 +139,7 @@
         </pane>
         <pane :size="87">
           <div class="right-pane" :class="{ 'dark-bg': store.dark }">
-            <div class="tabs-bar">
+            <div class="tabs-bar" :class="{ 'dark-bg': store.dark }">
               <div
                 v-for="tab in store.tabs"
                 :key="tab.id"
@@ -661,6 +661,10 @@ body {
   background-color: #f9f9f9;
   height: 32px;
   flex-shrink: 0;
+}
+.tabs-bar.dark-bg {
+  background-color: #1e1e1e;
+  border-bottom: 2px solid #333;
 }
 .tab-item {
   display: flex;
