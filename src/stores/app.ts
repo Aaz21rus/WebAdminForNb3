@@ -95,6 +95,10 @@ export const useAppStore = defineStore('app', () => {
   const deleteTableConfirm = ref<{ show: boolean; message: string }>({ show: false, message: '' })
   let pendingDeleteTable: { port: number; tableName: string } | null = null
 
+  // Delete index confirm
+  const deleteIndexConfirm = ref<{ show: boolean; message: string }>({ show: false, message: '' })
+  let pendingDeleteIndex: { port: number; tableName: string; indexName: string } | null = null
+
   // Database info / Contacts
   const infoDialog = ref<{
     show: boolean
@@ -126,7 +130,7 @@ export const useAppStore = defineStore('app', () => {
   interface TabItem {
     id: number
     name: string
-    type: 'query' | 'edit-table'
+    type: 'query' | 'edit-table' | 'edit-index'
     query: string
     resultMulti: any[]
     error: string
@@ -443,6 +447,27 @@ export const useAppStore = defineStore('app', () => {
     tabs.value.push(newTab)
   }
 
+  // Edit index tab
+  function openCreateIndexTab(db: { port: number; dbname: string; dbpath: string } | null, table: string | null): void {
+    if (!db) return
+    const dbObj = { port: db.port, dbname: (db as any).dbname || (db as any).name || '', dbpath: db.dbpath || '' }
+    tabs.value.forEach((t) => (t.active = false))
+    const newTab: TabItem = {
+      id: tabIdCounter++,
+      name: 'Create index',
+      type: 'edit-index',
+      query: '',
+      resultMulti: [],
+      error: '',
+      status: '',
+      idconnect: null,
+      active: true,
+      db: dbObj,
+      table,
+    }
+    tabs.value.push(newTab)
+  }
+
   // Контекстные команды lvl3 (таблица)
   /** Новая query-вкладка с SELECT TOP 1000 + автозапуск */
   function openSelectTop1000(port: number, tableName: string): void {
@@ -706,6 +731,32 @@ export const useAppStore = defineStore('app', () => {
       }
       await loadDbTables(port)
       showSnackbar(`Table ${tableName} deleted`)
+    } catch {}
+  }
+
+  /** Показать confirm перед удалением индекса */
+  function confirmDeleteIndex(port: number, tableName: string, indexName: string): void {
+    pendingDeleteIndex = { port, tableName, indexName }
+    deleteIndexConfirm.value = {
+      show: true,
+      message: `Are you sure to delete index ${indexName} from table ${tableName}?`,
+    }
+  }
+
+  /** Пользователь подтвердил удаление индекса */
+  async function proceedDeleteIndex(): Promise<void> {
+    deleteIndexConfirm.value.show = false
+    if (!pendingDeleteIndex) return
+    const { port, tableName, indexName } = pendingDeleteIndex
+    pendingDeleteIndex = null
+    try {
+      const err = await executeDdl(`DROP INDEX [${indexName}] ON [${tableName}]`, port)
+      if (err) {
+        setGlobalError(err)
+        return
+      }
+      await loadDbTables(port)
+      showSnackbar(`Index ${indexName} deleted`)
     } catch {}
   }
 
@@ -1174,6 +1225,7 @@ export const useAppStore = defineStore('app', () => {
     closeTab,
     saveActiveTab,
     openEditTableTab,
+    openCreateIndexTab,
     openSelectTop1000,
     openCreateTableScript,
     saveTabsToStorage,
@@ -1191,6 +1243,9 @@ export const useAppStore = defineStore('app', () => {
     deleteTableConfirm,
     confirmDeleteTable,
     proceedDeleteTable,
+    deleteIndexConfirm,
+    confirmDeleteIndex,
+    proceedDeleteIndex,
     createDbDialog,
     openCreateDbDialog,
     closeCreateDbDialog,
