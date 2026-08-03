@@ -26,8 +26,8 @@ src/
 ├── api/client.ts       # Axios instance + API functions (cmd: 1–17)
 ├── assets/main.css     # Global styles
 ├── components/
-│   ├── DbTree.vue      # Virtual-scroll tree menu (lvl1–lvl6)
-│   └── ...             # To be migrated from old project
+│   ├── LeftMenu.vue     # Virtual-scroll tree menu (lvl1–lvl6)
+│   └── ...              # To be migrated from old project
 ├── plugins/vuetify.ts  # Vuetify 3 setup
 ├── router/index.ts     # Hash-mode router + auth guard
 ├── stores/app.ts       # Pinia store (auth, DB list, menu tree)
@@ -45,7 +45,7 @@ src/
 - **API layer**: All calls go through `api/client.ts`, typed responses in `types/index.ts`
 - **Auth guard**: Router `beforeEach` checks `store.isAuthenticated`
 - **Error handling**: Axios interceptor handles `err: 401` → automatic logout
-- **Menu tree**: Virtual-scroll optical tree (`DbTree.vue`), flat list built from `store.menuList`
+- **Menu tree**: Virtual-scroll optical tree (`LeftMenu.vue`), flat list built from `store.menuList`
 
 ## API Protocol
 
@@ -79,7 +79,7 @@ Key sections when working on features:
 | `common.js` (888L) | ✅ Done | `stores/app.ts` + `api/client.ts` |
 | `Login.vue` (255L) | ✅ Done | `LoginView.vue` |
 | `Home.vue` (3116L) | 🚧 Started (275L) | `HomeView.vue` |
-| `left-menu.vue` (1538L) | 🚧 Started (375L) | `DbTree.vue` |
+| `left-menu.vue` (1538L) | ✅ Done | `LeftMenu.vue` |
 | `query-tab-content.vue` (~500L) | ❌ Not started | — |
 | `edit-table-content.vue` (1128L) | ❌ Not started | — |
 | `edit-table-vuetify.vue` (890L) | ❌ Not started | — |

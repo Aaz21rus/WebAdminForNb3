@@ -27,8 +27,8 @@ src/
 ├── api/client.ts       # Axios instance + API-функции (cmd: 1–17)
 ├── assets/main.css     # Глобальные стили
 ├── components/
-│   ├── DbTree.vue      # Виртуальное дерево меню (lvl1–lvl6)
-│   └── ...             # В процессе миграции из старого проекта
+│   ├── LeftMenu.vue     # Виртуальное дерево меню (lvl1–lvl6)
+│   └── ...              # В процессе миграции из старого проекта
 ├── plugins/vuetify.ts  # Настройка Vuetify 3
 ├── router/index.ts     # Роутер hash-mode + auth guard
 ├── stores/app.ts       # Pinia store (auth, список БД, дерево меню)
@@ -64,7 +64,7 @@ src/
 | `common.js` (888L) | ✅ Перенесён | `stores/app.ts` + `api/client.ts` |
 | `Login.vue` (255L) | ✅ Перенесён | `LoginView.vue` |
 | `Home.vue` (3116L) | 🚧 Начато (275L) | `HomeView.vue` |
-| `left-menu.vue` (1538L) | 🚧 Начато (375L) | `DbTree.vue` |
+| `left-menu.vue` (1538L) | ✅ Перенесён | `LeftMenu.vue` |
 | `query-tab-content.vue` (~500L) | ❌ Не начато | — |
 | `edit-table-content.vue` (1128L) | ❌ Не начато | — |
 | `edit-table-vuetify.vue` (890L) | ❌ Не начато | — |
