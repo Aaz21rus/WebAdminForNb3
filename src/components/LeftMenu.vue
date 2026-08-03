@@ -533,6 +533,18 @@ function clicCtxMenu(item: string) {
         store.openEditTableTab(store.activeDb, el._rawTable.tablename)
       }
       break
+    case 'Select top 1000':
+      // lvl3 (таблица) — SELECT TOP 1000 в новую вкладку + автозапуск
+      if (el._parentPort && el._rawTable?.tablename) {
+        store.openSelectTop1000(el._parentPort, el._rawTable.tablename)
+      }
+      break
+    case 'Create table':
+      // lvl3 (таблица) — скрипт CREATE TABLE в новую вкладку
+      if (el._parentPort && el._rawTable?.tablename) {
+        store.openCreateTableScript(el._parentPort, el._rawTable.tablename)
+      }
+      break
     default:
       console.log(`[LeftMenu] Menu click: ${item}`, el)
   }
