@@ -40,7 +40,7 @@
             ><v-list-item-title>Restore</v-list-item-title></v-list-item
           >
           <v-list-item
-            @click="store.activeDb?.port && store.deleteDb(store.activeDb.port)"
+            @click="store.activeDb && store.confirmDeleteDb(store.activeDb)"
             :disabled="!store.activeDb"
             ><v-list-item-title>Delete</v-list-item-title></v-list-item
           >
@@ -344,6 +344,17 @@
         <v-card-actions>
           <v-btn @click="store.restoreConfirm.show = false">Cancel</v-btn>
           <v-btn color="primary" @click="store.confirmRestore()">Restore</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
+
+    <v-dialog v-model="store.deleteConfirm.show" max-width="420">
+      <v-card>
+        <v-card-title>Confirm delete</v-card-title>
+        <v-card-text>{{ store.deleteConfirm.message }}</v-card-text>
+        <v-card-actions>
+          <v-btn @click="store.deleteConfirm.show = false">Cancel</v-btn>
+          <v-btn color="error" @click="store.proceedDeleteDb()">Delete</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>

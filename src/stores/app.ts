@@ -86,6 +86,10 @@ export const useAppStore = defineStore('app', () => {
   /** Текущая БД для restore */
   let restoreDbRef: { port: number; dbname: string; dbpath: string } | null = null
 
+  // Delete database confirm
+  const deleteConfirm = ref<{ show: boolean; message: string }>({ show: false, message: '' })
+  let pendingDeletePort: number | null = null
+
   // Database info / Contacts
   const infoDialog = ref<{
     show: boolean
@@ -498,7 +502,23 @@ export const useAppStore = defineStore('app', () => {
     } catch {}
   }
 
-  async function deleteDb(port: number): Promise<void> {
+  /** Показать confirm перед удалением БД (разрушительная операция) */
+  function confirmDeleteDb(db: { port: number; dbname: string } | null): void {
+    if (!db) return
+    const dbname = (db as any).dbname || (db as any).name || ''
+    pendingDeletePort = db.port
+    deleteConfirm.value = {
+      show: true,
+      message: `Are you sure to delete database ${dbname}?`,
+    }
+  }
+
+  /** Пользователь подтвердил удаление */
+  async function proceedDeleteDb(): Promise<void> {
+    deleteConfirm.value.show = false
+    if (pendingDeletePort === null) return
+    const port = pendingDeletePort
+    pendingDeletePort = null
     const db = dblist.value.find((d) => d.port === port)
     if (!db) return
     try {
@@ -512,6 +532,7 @@ export const useAppStore = defineStore('app', () => {
         return
       }
       await loadDBList()
+      showSnackbar(`Database ${db.dbname} deleted`)
     } catch {}
   }
 
@@ -985,7 +1006,9 @@ export const useAppStore = defineStore('app', () => {
     cancelQuery,
     stopDb,
     startDb,
-    deleteDb,
+    deleteConfirm,
+    confirmDeleteDb,
+    proceedDeleteDb,
     createDbDialog,
     openCreateDbDialog,
     closeCreateDbDialog,

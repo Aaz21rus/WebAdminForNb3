@@ -502,8 +502,8 @@ function clicCtxMenu(item: string) {
       }
       break
     case 'Delete':
-      if (el.port) {
-        store.deleteDb(el.port)
+      if (store.activeDb) {
+        store.confirmDeleteDb(store.activeDb)
       }
       break
     case 'Backup':
