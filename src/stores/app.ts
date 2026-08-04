@@ -373,11 +373,16 @@ export const useAppStore = defineStore('app', () => {
     // Синхронизируем счётчик id, чтобы новые вкладки не конфликтовали
     if (saved.maxId && saved.maxId >= tabIdCounter) tabIdCounter = saved.maxId + 1
 
+    // Восстанавливаем ТОЛЬКО query-вкладки (как в старом проекте).
+    // edit-table / edit-index — интерактивные сессии без сохранённого состояния
+    // (db/table устаревают после рефреша, изменения не сохраняются) — не восстанавливаем.
+    const queryTabs = saved.tabs.filter((t) => t.type !== 'edit-table' && t.type !== 'edit-index')
+
     // Воссоздаём вкладки (с сохранёнными id, idconnect = null)
-    tabs.value = saved.tabs.map((t) => ({
+    tabs.value = queryTabs.map((t) => ({
       id: t.id,
       name: t.name || 'Query',
-      type: t.type === 'edit-table' ? 'edit-table' : 'query',
+      type: 'query',
       query: t.query || '',
       resultMulti: t.resultMulti || [],
       error: t.error || '',
@@ -388,7 +393,7 @@ export const useAppStore = defineStore('app', () => {
       table: t.table,
     }))
 
-    // Ставим активной ту, что была активна на момент закрытия
+    // Ставим активной ту, что была активна на момент закрытия (если она восстановлена)
     const activeId = saved.activeTabId
     const active = tabs.value.find((t) => t.id === activeId)
     if (active) {
