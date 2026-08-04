@@ -33,8 +33,9 @@
                 v-model="item.name"
                 :rules="[rulesName.required]"
                 density="compact"
-                variant="solo-filled"
+                variant="outlined"
                 hide-details
+                class="cell-field"
               />
             </td>
             <td class="cell" style="min-width: 170px">
@@ -42,7 +43,9 @@
                 v-model="item.type"
                 :items="typesArr"
                 density="compact"
+                variant="outlined"
                 hide-details
+                class="cell-field"
               />
             </td>
             <td class="cell">
@@ -57,7 +60,9 @@
                 :items="tablesArr"
                 :disabled="!item.fk"
                 density="compact"
+                variant="outlined"
                 hide-details
+                class="cell-field"
               />
             </td>
             <td class="cell">
@@ -483,6 +488,17 @@ onMounted(() => {
 }
 .cell {
   padding: 2px 6px;
-  border-bottom: 1px solid #eee;
+  /* без border-bottom — между строками нет разделителей */
+}
+/* Поля Name/Type/FK table — белый фон (светлая тема) */
+.cell-field {
+  background-color: white;
+}
+.cell-field :deep(.v-field__field) {
+  background-color: white;
+}
+.v-theme--dark .cell-field,
+.v-theme--dark .cell-field :deep(.v-field__field) {
+  background-color: var(--dark-surface);
 }
 </style>
