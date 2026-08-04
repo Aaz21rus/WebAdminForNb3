@@ -484,7 +484,8 @@ onMounted(() => {
   font-size: 12px;
   font-weight: 600;
   padding: 6px 8px;
-  border-bottom: 1px solid #ddd;
+  text-align: left;
+  /* без border-bottom — разделителя между заголовками и строками нет */
 }
 .cell {
   padding: 2px 6px;
