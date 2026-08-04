@@ -91,6 +91,7 @@
 
       <button
         class="panelbutton roundbtn play"
+        style="margin-left: 5px"
         title="Run"
         @click="store.executeCurrentQuery()"
         :disabled="!store.activeDb || !store.activeTab?.query.trim()"
