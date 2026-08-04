@@ -218,31 +218,35 @@
       <v-card>
         <v-card-title class="dialog-title">Create database</v-card-title>
         <v-card-text>
-          <v-text-field
-            v-model="store.createDbDialog.dbname"
-            label="DB name"
-            density="compact"
-            variant="outlined"
-            hide-details
-            autofocus
-          />
-          <v-text-field
-            v-model.number="store.createDbDialog.port"
-            label="Port"
-            type="number"
-            density="compact"
-            variant="outlined"
-            hide-details
-            class="mt-2"
-          />
-          <v-text-field
-            v-model="store.createDbDialog.dbpath"
-            label="Path"
-            density="compact"
-            variant="outlined"
-            hide-details
-            class="mt-2"
-          />
+          <div class="field-block">
+            <label>DB name</label>
+            <v-text-field
+              v-model="store.createDbDialog.dbname"
+              density="compact"
+              variant="outlined"
+              hide-details
+              autofocus
+            />
+          </div>
+          <div class="field-block">
+            <label>Port</label>
+            <v-text-field
+              v-model.number="store.createDbDialog.port"
+              type="number"
+              density="compact"
+              variant="outlined"
+              hide-details
+            />
+          </div>
+          <div class="field-block">
+            <label>Path</label>
+            <v-text-field
+              v-model="store.createDbDialog.dbpath"
+              density="compact"
+              variant="outlined"
+              hide-details
+            />
+          </div>
           <v-alert v-if="store.createDbDialog.error" type="error" density="compact" class="mt-2">{{
             store.createDbDialog.error
           }}</v-alert>
@@ -260,31 +264,35 @@
       <v-card>
         <v-card-title class="dialog-title">Open database</v-card-title>
         <v-card-text>
-          <v-text-field
-            v-model="store.openDbDialog.dbname"
-            label="DB name"
-            density="compact"
-            variant="outlined"
-            hide-details
-            autofocus
-          />
-          <v-text-field
-            v-model.number="store.openDbDialog.port"
-            label="Port"
-            type="number"
-            density="compact"
-            variant="outlined"
-            hide-details
-            class="mt-2"
-          />
-          <v-text-field
-            v-model="store.openDbDialog.dbpath"
-            label="Path"
-            density="compact"
-            variant="outlined"
-            hide-details
-            class="mt-2"
-          />
+          <div class="field-block">
+            <label>DB name</label>
+            <v-text-field
+              v-model="store.openDbDialog.dbname"
+              density="compact"
+              variant="outlined"
+              hide-details
+              autofocus
+            />
+          </div>
+          <div class="field-block">
+            <label>Port</label>
+            <v-text-field
+              v-model.number="store.openDbDialog.port"
+              type="number"
+              density="compact"
+              variant="outlined"
+              hide-details
+            />
+          </div>
+          <div class="field-block">
+            <label>Path</label>
+            <v-text-field
+              v-model="store.openDbDialog.dbpath"
+              density="compact"
+              variant="outlined"
+              hide-details
+            />
+          </div>
           <v-alert v-if="store.openDbDialog.error" type="error" density="compact" class="mt-2">{{
             store.openDbDialog.error
           }}</v-alert>
@@ -311,14 +319,16 @@
       <v-card>
         <v-card-title class="dialog-title">Backup...</v-card-title>
         <v-card-text>
-          <v-text-field
-            v-model="store.backupDialog.dbpath"
-            label="Backup path"
-            density="compact"
-            variant="outlined"
-            hide-details
-            autofocus
-          />
+          <div class="field-block">
+            <label>Backup path</label>
+            <v-text-field
+              v-model="store.backupDialog.dbpath"
+              density="compact"
+              variant="outlined"
+              hide-details
+              autofocus
+            />
+          </div>
           <v-alert v-if="store.backupDialog.error" type="error" density="compact" class="mt-2">{{
             store.backupDialog.error
           }}</v-alert>
@@ -340,15 +350,17 @@
       <v-card>
         <v-card-title class="dialog-title">Restore...</v-card-title>
         <v-card-text>
-          <v-text-field
-            v-model="store.restoreDialog.backuppath"
-            label="Backup path"
-            placeholder="please select backup folder"
-            density="compact"
-            variant="outlined"
-            hide-details
-            autofocus
-          />
+          <div class="field-block">
+            <label>Backup path</label>
+            <v-text-field
+              v-model="store.restoreDialog.backuppath"
+              placeholder="please select backup folder"
+              density="compact"
+              variant="outlined"
+              hide-details
+              autofocus
+            />
+          </div>
           <v-alert v-if="store.restoreDialog.error" type="error" density="compact" class="mt-2">{{
             store.restoreDialog.error
           }}</v-alert>
@@ -830,5 +842,18 @@ body {
 .dialog-actions {
   justify-content: flex-end;
   padding-top: 8px;
+}
+/* Название поля НАД полем (статичное) */
+.field-block {
+  margin-bottom: 12px;
+}
+.field-block label {
+  display: block;
+  font-size: 13px;
+  color: #555;
+  margin-bottom: 4px;
+}
+.v-theme--dark .field-block label {
+  color: var(--dark-text);
 }
 </style>
