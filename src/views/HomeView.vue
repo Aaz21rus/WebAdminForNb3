@@ -669,9 +669,10 @@ body {
   display: flex;
   border-bottom: 2px solid #ddd;
   background-color: #f9f9f9;
-  height: 32px;
+  height: 40px;
   flex-shrink: 0;
   overflow-x: auto;
+  overflow-y: hidden;
   scrollbar-width: thin;
 }
 .tabs-bar::-webkit-scrollbar {
@@ -702,6 +703,7 @@ body {
   max-width: 180px;
   overflow: hidden;
   white-space: nowrap;
+  height: 40px;
 }
 .tab-item > span:first-child {
   overflow: hidden;
