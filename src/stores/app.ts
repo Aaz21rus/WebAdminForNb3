@@ -67,6 +67,11 @@ export const useAppStore = defineStore('app', () => {
     snackbar.value = { show: true, message, color }
   }
 
+  /** Показать всплывающую ошибку (красный snackbar) — для действий меню, не SQL */
+  function showError(message: string): void {
+    showSnackbar(message, 'error')
+  }
+
   // Backup database
   const backupDialog = ref<{ show: boolean; dbpath: string; error: string }>({
     show: false, dbpath: '', error: '',
@@ -482,7 +487,7 @@ export const useAppStore = defineStore('app', () => {
     const rawTables = rawTablesByPort[port] || []
     const raw = rawTables.find((t: any) => t.tablename === tableName)
     if (!raw || !raw.fields) {
-      setGlobalError(`Table ${tableName} schema not loaded`)
+      showError(`Table ${tableName} schema not loaded`)
       return
     }
     const sql = buildCreateTableScript(tableName, raw.fields as any[])
@@ -540,7 +545,7 @@ export const useAppStore = defineStore('app', () => {
       if (currentQueryNumber === queryNumber.value) {
         tab.status = ''
         tab.error = error.message || 'Query failed'
-        setGlobalError(error.message || 'Query failed')
+        // SQL-ошибка показывается в ResultGrid через resultMulti/tab.error
       }
     } finally {
       if (currentQueryNumber === queryNumber.value) {
@@ -645,7 +650,7 @@ export const useAppStore = defineStore('app', () => {
             action: 'start',
           }
         } else {
-          setGlobalError(resp.msg || `Error starting database (err: ${resp.err})`)
+          showError(resp.msg || `Error starting database (err: ${resp.err})`)
         }
         return
       }
@@ -665,7 +670,7 @@ export const useAppStore = defineStore('app', () => {
             action: 'start',
           }
         } else {
-          setGlobalError(resp.msg || `Error starting database (err: ${resp.err})`)
+          showError(resp.msg || `Error starting database (err: ${resp.err})`)
         }
         return
       }
@@ -699,7 +704,7 @@ export const useAppStore = defineStore('app', () => {
           handleUnauthorized()
           return
         }
-        setGlobalError(resp.msg || `Error deleting database (err: ${resp.err})`)
+        showError(resp.msg || `Error deleting database (err: ${resp.err})`)
         return
       }
       await loadDBList()
@@ -725,7 +730,7 @@ export const useAppStore = defineStore('app', () => {
     try {
       const err = await executeDdl(`DROP TABLE [${tableName}]`, port)
       if (err) {
-        setGlobalError(err)
+        showError(err)
         return
       }
       await loadDbTables(port)
@@ -751,7 +756,7 @@ export const useAppStore = defineStore('app', () => {
     try {
       const err = await executeDdl(`DROP INDEX [${indexName}] ON [${tableName}]`, port)
       if (err) {
-        setGlobalError(err)
+        showError(err)
         return
       }
       await loadDbTables(port)
@@ -802,13 +807,13 @@ export const useAppStore = defineStore('app', () => {
       const resp = await api.createDb(port, trimmedName, dbpath, guid.value)
       if (resp.err) {
         if (resp.err === 301) {
-          setGlobalError('Administrative server restarted')
+          showError('Administrative server restarted')
         } else {
           switch (resp.err) {
             case 1: {
               // Инфо: показываем сообщение сервера и обновляем список (поведение из старого проекта)
               const mesage = resp.msg?.split(': ')[1] ?? resp.msg
-              if (mesage) setGlobalError(mesage)
+              if (mesage) showError(mesage)
               await loadDBList()
               break
             }
@@ -817,7 +822,7 @@ export const useAppStore = defineStore('app', () => {
               portDialog.value = { show: true, port, dbname: trimmedName, dbpath, action: 'create' }
               break
             default:
-              setGlobalError(resp.msg || `Error creating database (err: ${resp.err})`)
+              showError(resp.msg || `Error creating database (err: ${resp.err})`)
               break
           }
         }
@@ -826,7 +831,7 @@ export const useAppStore = defineStore('app', () => {
       // Успех
       await loadDBList()
     } catch (error: any) {
-      setGlobalError(error.message || 'Failed to create database')
+      showError(error.message || 'Failed to create database')
     } finally {
       loading.value = false
     }
@@ -842,12 +847,12 @@ export const useAppStore = defineStore('app', () => {
       const resp = await api.createDb(port, dbname, pd.dbpath, guid.value)
       if (resp.err) {
         if (resp.err === 301) {
-          setGlobalError('Administrative server restarted')
+          showError('Administrative server restarted')
         } else {
           switch (resp.err) {
             case 1: {
               const mesage = resp.msg?.split(': ')[1] ?? resp.msg
-              if (mesage) setGlobalError(mesage)
+              if (mesage) showError(mesage)
               await loadDBList()
               break
             }
@@ -856,7 +861,7 @@ export const useAppStore = defineStore('app', () => {
               portDialog.value = { show: true, port, dbname, dbpath: pd.dbpath, action: 'create' }
               break
             default:
-              setGlobalError(resp.msg || `Error creating database (err: ${resp.err})`)
+              showError(resp.msg || `Error creating database (err: ${resp.err})`)
               break
           }
         }
@@ -866,7 +871,7 @@ export const useAppStore = defineStore('app', () => {
       await loadDBList()
       portDialog.value.show = false
     } catch (error: any) {
-      setGlobalError(error.message || 'Failed to create database')
+      showError(error.message || 'Failed to create database')
     } finally {
       loading.value = false
     }
@@ -899,12 +904,12 @@ export const useAppStore = defineStore('app', () => {
       const resp = await api.startDb(port, name, path, guid.value)
       if (resp.err) {
         if (resp.err === 301) {
-          setGlobalError('Administrative server restarted')
+          showError('Administrative server restarted')
         } else {
           switch (resp.err) {
             case 1: {
               const mesage = resp.msg?.split(': ')[1] ?? resp.msg
-              if (mesage) setGlobalError(mesage)
+              if (mesage) showError(mesage)
               await loadDBList()
               break
             }
@@ -913,7 +918,7 @@ export const useAppStore = defineStore('app', () => {
               portDialog.value = { show: true, port, dbname: name, dbpath: path, action: 'open' }
               break
             default:
-              setGlobalError(resp.msg || `Error opening database (err: ${resp.err})`)
+              showError(resp.msg || `Error opening database (err: ${resp.err})`)
               break
           }
         }
@@ -922,7 +927,7 @@ export const useAppStore = defineStore('app', () => {
       // Успех
       await loadDBList()
     } catch (error: any) {
-      setGlobalError(error.message || 'Failed to open database')
+      showError(error.message || 'Failed to open database')
     } finally {
       loading.value = false
     }
@@ -981,12 +986,12 @@ export const useAppStore = defineStore('app', () => {
       const resp = await api.startDb(port, dbname, pd.dbpath, guid.value)
       if (resp.err) {
         if (resp.err === 301) {
-          setGlobalError('Administrative server restarted')
+          showError('Administrative server restarted')
         } else {
           switch (resp.err) {
             case 1: {
               const mesage = resp.msg?.split(': ')[1] ?? resp.msg
-              if (mesage) setGlobalError(mesage)
+              if (mesage) showError(mesage)
               await loadDBList()
               break
             }
@@ -995,7 +1000,7 @@ export const useAppStore = defineStore('app', () => {
               portDialog.value = { show: true, port, dbname, dbpath: pd.dbpath, action: 'open' }
               break
             default:
-              setGlobalError(resp.msg || `Error opening database (err: ${resp.err})`)
+              showError(resp.msg || `Error opening database (err: ${resp.err})`)
               break
           }
         }
@@ -1005,7 +1010,7 @@ export const useAppStore = defineStore('app', () => {
       await loadDBList()
       portDialog.value.show = false
     } catch (error: any) {
-      setGlobalError(error.message || 'Failed to open database')
+      showError(error.message || 'Failed to open database')
     } finally {
       loading.value = false
     }
@@ -1053,16 +1058,16 @@ export const useAppStore = defineStore('app', () => {
       const resp = await api.backupDb(db.port, db.dbname, db.dbpath, path, guid.value)
       if (resp.err) {
         if (resp.err === 301) {
-          setGlobalError('Administrative server restarted')
+          showError('Administrative server restarted')
         } else {
-          setGlobalError(resp.msg || `Error backing up database (err: ${resp.err})`)
+          showError(resp.msg || `Error backing up database (err: ${resp.err})`)
         }
         return
       }
       // Успех
       showSnackbar('Database backup saved!')
     } catch (error: any) {
-      setGlobalError(error.message || 'Failed to backup database')
+      showError(error.message || 'Failed to backup database')
     } finally {
       loading.value = false
     }
@@ -1116,14 +1121,14 @@ export const useAppStore = defineStore('app', () => {
       const resp = await api.restoreDb(port, dbname, dbpath, backuppath, guid.value)
       if (resp.err) {
         if (resp.err === 301) {
-          setGlobalError('Administrative server restarted')
+          showError('Administrative server restarted')
         } else {
           const msg = resp.msg || ''
           // E201: БД запущена — показываем подсказку остановить БД
           if (msg.startsWith('E201')) {
-            setGlobalError(`Stop ${dbname}, before restore`)
+            showError(`Stop ${dbname}, before restore`)
           } else {
-            setGlobalError(msg || `Error restoring database (err: ${resp.err})`)
+            showError(msg || `Error restoring database (err: ${resp.err})`)
           }
         }
         return
@@ -1132,7 +1137,7 @@ export const useAppStore = defineStore('app', () => {
       await loadDBList()
       showSnackbar('Backup restored!')
     } catch (error: any) {
-      setGlobalError(error.message || 'Failed to restore database')
+      showError(error.message || 'Failed to restore database')
     } finally {
       loading.value = false
     }
@@ -1186,9 +1191,6 @@ export const useAppStore = defineStore('app', () => {
   function toggleDarkTheme(): void {
     dark.value = !dark.value
   }
-  function setGlobalError(msg: string): void {
-    globalError.value = msg
-  }
   function clearGlobalError(): void {
     globalError.value = ''
   }
@@ -1212,10 +1214,10 @@ export const useAppStore = defineStore('app', () => {
     logout,
     handleUnauthorized,
     toggleDarkTheme,
-    setGlobalError,
     clearGlobalError,
     snackbar,
     showSnackbar,
+    showError,
     setActiveDb,
     createTab,
     closeTab,

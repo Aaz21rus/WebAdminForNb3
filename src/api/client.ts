@@ -41,7 +41,7 @@ apiClient.interceptors.response.use(
       store.handleUnauthorized()
     } else if (data?.err && data.msg) {
       const store = useAppStore()
-      store.setGlobalError(data.msg)
+      store.showError(data.msg)
     }
     // Уменьшаем счётчик (кроме авторизации)
     const rawData = response.config.data
@@ -65,11 +65,11 @@ apiClient.interceptors.response.use(
     if (!isCmd14) {
       const store = useAppStore()
       if (error.message === 'Network Error') {
-        store.setGlobalError('The connection is lost. Try running the query again or contact your administrator.')
+        store.showError('The connection is lost. Try running the query again or contact your administrator.')
       } else if (error.response?.data?.msg) {
-        store.setGlobalError(error.response.data.msg)
+        store.showError(error.response.data.msg)
       } else if (error.message) {
-        store.setGlobalError(error.message)
+        store.showError(error.message)
       }
     }
     return Promise.reject(error)
