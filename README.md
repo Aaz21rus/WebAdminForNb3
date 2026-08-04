@@ -65,14 +65,14 @@ src/
 | `Login.vue` (255L) | ✅ Перенесён | `LoginView.vue` |
 | `Home.vue` (3116L) | 🚧 Начато (275L) | `HomeView.vue` |
 | `left-menu.vue` (1538L) | ✅ Перенесён | `LeftMenu.vue` |
-| `query-tab-content.vue` (~500L) | ❌ Не начато | — |
-| `edit-table-content.vue` (1128L) | ❌ Не начато | — |
-| `edit-table-vuetify.vue` (890L) | ❌ Не начато | — |
-| `edit-index-content.vue` (131L) | ❌ Не начато | — |
-| `edit-index-vuetify.vue` (157L) | ❌ Не начато | — |
+| `query-tab-content.vue` (~500L) | ✅ Перенесён | `HomeView.vue` (вкладки + `SqlEditor` + `ResultGrid`) |
+| `edit-table-content.vue` (1128L) | ✅ Перенесён | `EditTable.vue` (create + edit + ALTER) |
+| `edit-table-vuetify.vue` (890L) | ✅ Перенесён | `EditTable.vue` (тот же компонент) |
+| `edit-index-content.vue` (131L) | ✅ Перенесён | `EditIndex.vue` |
+| `edit-index-vuetify.vue` (157L) | ✅ Перенесён | `EditIndex.vue` (тот же компонент) |
 | `diagram.vue` (1057L) | ❌ Не начато | — |
 | `monitor.vue` (~843L) | ❌ Не начато | — |
-| `grid.vue` (612L) | ❌ Не начато | — |
+| `grid.vue` (612L) | ✅ Перенесён | `ResultGrid.vue` (AG Grid) |
 | `search.vue` (301L) | ❌ Не начато | — |
 
 ## Связанные проекты

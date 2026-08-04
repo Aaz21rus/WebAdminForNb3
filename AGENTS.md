@@ -72,7 +72,7 @@ Key sections when working on features:
 
 ## Migration from Vue 2
 
-**Status**: 2/13 components migrated (15%)
+**Status**: 7/13 components migrated (~54%)
 
 | Component (Vue 2) | Status | File (Vue 3) |
 |-------------------|--------|--------------|
@@ -80,15 +80,19 @@ Key sections when working on features:
 | `Login.vue` (255L) | ✅ Done | `LoginView.vue` |
 | `Home.vue` (3116L) | 🚧 Started (275L) | `HomeView.vue` |
 | `left-menu.vue` (1538L) | ✅ Done | `LeftMenu.vue` |
-| `query-tab-content.vue` (~500L) | ❌ Not started | — |
-| `edit-table-content.vue` (1128L) | ❌ Not started | — |
-| `edit-table-vuetify.vue` (890L) | ❌ Not started | — |
-| `edit-index-content.vue` (131L) | ❌ Not started | — |
-| `edit-index-vuetify.vue` (157L) | ❌ Not started | — |
+| `query-tab-content.vue` (~500L) | ✅ Done | `HomeView.vue` (вкладки + `SqlEditor` + `ResultGrid`) |
+| `edit-table-content.vue` (1128L) | ✅ Done | `EditTable.vue` (create + edit + ALTER) |
+| `edit-table-vuetify.vue` (890L) | ✅ Done | `EditTable.vue` (тот же компонент) |
+| `edit-index-content.vue` (131L) | ✅ Done | `EditIndex.vue` |
+| `edit-index-vuetify.vue` (157L) | ✅ Done | `EditIndex.vue` (тот же компонент) |
 | `diagram.vue` (1057L) | ❌ Not started | — |
 | `monitor.vue` (~843L) | ❌ Not started | — |
-| `grid.vue` (612L) | ❌ Not started | — |
+| `grid.vue` (612L) | ✅ Done | `ResultGrid.vue` (AG Grid) |
 | `search.vue` (301L) | ❌ Not started | — |
+
+**Реализованные команды меню**: Create / Open / Refresh / Stop / Start / Backup / Restore / Delete / Database info / Contacts / Query (New/Close/Open/Save + hotkeys) / Create table (script) / Select top 1000 / Modify structure / Create index / Delete index.
+
+**Дополнительно**: сохранение вкладок (sessionStorage), тёмная тема GitHub Dark (CSS-переменные + CodeMirror + AG Grid + контекстное меню).
 
 Use the `/migrate-checklist` command to see this table in-chat.
 

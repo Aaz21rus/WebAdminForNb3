@@ -156,11 +156,13 @@
             <div class="right-pane-content">
               <EditTable
                 v-if="store.activeTab?.type === 'edit-table'"
+                :key="store.activeTab.id"
                 :tab="store.activeTab"
                 style="height: 100%"
               />
               <EditIndex
                 v-else-if="store.activeTab?.type === 'edit-index'"
+                :key="store.activeTab.id"
                 :tab="store.activeTab"
                 style="height: 100%"
               />
