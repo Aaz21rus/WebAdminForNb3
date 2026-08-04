@@ -437,7 +437,7 @@
   </v-app>
 </template>
 <script setup lang="ts">
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import { useAppStore } from '@/stores/app'
 import LeftMenu from '@/components/LeftMenu.vue'
 import SqlEditor from '@/components/SqlEditor.vue'
@@ -508,6 +508,14 @@ function switchTab(id: number) {
   store.tabs.forEach((t: any) => (t.active = false))
   const tab = store.tabs.find((t: any) => t.id === id)
   if (tab) tab.active = true
+  // Авто-скролл к активной вкладке (если она за пределами видимой области)
+  nextTick(() => {
+    const bar = document.querySelector('.tabs-bar')
+    const active = document.querySelector('.tab-item.tab-active')
+    if (bar && active) {
+      active.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' })
+    }
+  })
 }
 
 onMounted(async () => {
@@ -663,10 +671,22 @@ body {
   background-color: #f9f9f9;
   height: 32px;
   flex-shrink: 0;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.tabs-bar::-webkit-scrollbar {
+  height: 4px;
+}
+.tabs-bar::-webkit-scrollbar-thumb {
+  background: #ccc;
+  border-radius: 2px;
 }
 .tabs-bar.dark-bg {
   background-color: var(--dark-bg);
   border-bottom: 2px solid var(--dark-border);
+}
+.tabs-bar.dark-bg::-webkit-scrollbar-thumb {
+  background: var(--dark-border);
 }
 .tab-item {
   display: flex;
@@ -678,6 +698,15 @@ body {
   border-right: 1px solid #ddd;
   background-color: #f9f9f9;
   user-select: none;
+  flex-shrink: 0;
+  max-width: 180px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.tab-item > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .tab-item.tab-active {
   background-color: white;
