@@ -19,6 +19,8 @@ const GRID_HEIGHT = 250
 const selectedIndex = ref(0)
 /** ref на виртуальный список результатов (для scrollToIndex) */
 const resultScrollRef = ref<any>(null)
+/** Открыт ли dropdown навигации */
+const dropdownOpen = ref(false)
 /** Раскрыт ли grid для выбранного результата (только один за раз) */
 const expanded = shallowRef(false)
 const gridTheme = computed(() => (props.dark ? 'dark' : ''))
@@ -92,9 +94,10 @@ function selectPrev() {
 function selectNext() {
   if (selectedIndex.value < props.resultMulti.length - 1) selectedIndex.value++
 }
-/** Выбор из dropdown: обновляем индекс + прокручиваем список к элементу */
+/** Выбор из dropdown: обновляем индекс + закрываем меню + прокручиваем список */
 function selectFromDropdown(idx: number) {
   selectedIndex.value = idx
+  dropdownOpen.value = false
   // Прокрутка виртуального списка к выбранному индексу (метод VVirtualScroll)
   nextTick(() => {
     resultScrollRef.value?.scrollToIndex(idx)
@@ -271,7 +274,7 @@ if (typeof window !== 'undefined') {
               />
             </svg>
           </button>
-          <v-menu :close-on-content-click="false">
+          <v-menu v-model="dropdownOpen" :close-on-content-click="false">
             <template #activator="{ props: menuProps }">
               <button
                 v-bind="menuProps"
@@ -464,7 +467,13 @@ if (typeof window !== 'undefined') {
   font-weight: 500;
 }
 .dropdown-list {
+  /* v-list имеет overflow-y:auto по умолчанию — глушим, чтобы не было 2-го бара.
+     Высотой управляет VVirtualScroll (height=400) */
   max-height: 400px;
+  overflow: hidden !important;
+  padding: 0;
+}
+.dropdown-list :deep(.v-list__overflow) {
   overflow: hidden;
 }
 .dropdown-item-title {
