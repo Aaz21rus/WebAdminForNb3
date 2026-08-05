@@ -17,6 +17,8 @@ const props = defineProps<{
 
 const GRID_HEIGHT = 250
 const selectedIndex = ref(0)
+/** ref на виртуальный список результатов (для scrollToIndex) */
+const resultScrollRef = ref<any>(null)
 /** Раскрыт ли grid для выбранного результата (только один за раз) */
 const expanded = shallowRef(false)
 const gridTheme = computed(() => (props.dark ? 'dark' : ''))
@@ -93,13 +95,9 @@ function selectNext() {
 /** Выбор из dropdown: обновляем индекс + прокручиваем список к элементу */
 function selectFromDropdown(idx: number) {
   selectedIndex.value = idx
-  // Прокрутка виртуального списка к выбранному элементу
+  // Прокрутка виртуального списка к выбранному индексу (метод VVirtualScroll)
   nextTick(() => {
-    const container = document.querySelector('.result-list .v-virtual-scroll')
-    const el = document.querySelector('.result-list .result-item-active')
-    if (container && el) {
-      el.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
-    }
+    resultScrollRef.value?.scrollToIndex(idx)
   })
 }
 function toggleExpand(idx: number) {
@@ -325,6 +323,7 @@ if (typeof window !== 'undefined') {
         </div>
         <div class="result-list" :class="{ 'result-list-dark': props.dark }">
           <v-virtual-scroll
+            ref="resultScrollRef"
             :items="resultMulti || []"
             :item-height="28"
             height="100%"
