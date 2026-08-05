@@ -89,19 +89,39 @@ watch(
 )
 
 function selectPrev() {
-  if (selectedIndex.value > 0) selectedIndex.value--
+  if (selectedIndex.value > 0) {
+    selectedIndex.value--
+    scrollToVisible(selectedIndex.value)
+  }
 }
 function selectNext() {
-  if (selectedIndex.value < props.resultMulti.length - 1) selectedIndex.value++
+  if (selectedIndex.value < props.resultMulti.length - 1) {
+    selectedIndex.value++
+    scrollToVisible(selectedIndex.value)
+  }
+}
+/** Минимальный скролл к элементу: вверх/вниз только если он вне видимой области */
+function scrollToVisible(idx: number) {
+  nextTick(() => {
+    const el = resultScrollRef.value?.$el as HTMLElement | undefined
+    if (!el) return
+    const itemHeight = 28
+    const itemTop = idx * itemHeight
+    const viewH = el.clientHeight
+    const scrollTop = el.scrollTop
+    if (itemTop < scrollTop) {
+      el.scrollTop = itemTop
+    } else if (itemTop + itemHeight > scrollTop + viewH) {
+      el.scrollTop = itemTop + itemHeight - viewH
+    }
+  })
 }
 /** Выбор из dropdown: обновляем индекс + закрываем меню + прокручиваем список */
 function selectFromDropdown(idx: number) {
   selectedIndex.value = idx
   dropdownOpen.value = false
-  // Прокрутка виртуального списка к выбранному индексу (метод VVirtualScroll)
-  nextTick(() => {
-    resultScrollRef.value?.scrollToIndex(idx)
-  })
+  // Прокрутка виртуального списка к выбранному индексу
+  scrollToVisible(idx)
 }
 function toggleExpand(idx: number) {
   selectedIndex.value = idx
