@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { ref, computed } from 'vue'
+import { ref, computed, markRaw } from 'vue'
 import { useRouter } from 'vue-router'
 import * as api from '@/api/client'
 import type { DBListResponse, MenuNode, Table } from '@/types'
@@ -531,7 +531,8 @@ export const useAppStore = defineStore('app', () => {
       if (currentQueryNumber !== queryNumber.value) return
 
       // Сохраняем сырые ответы сервера в resultMulti
-      tab.resultMulti = results || []
+      // markRaw: не делаем элементы глубоко реактивными (могут быть 50к+ результатов)
+      tab.resultMulti = markRaw(results || [])
       const last = results[results.length - 1]
       tab.status = last?.ready === 1 ? 'Successfully finished' : ''
       tab.error = last?.err ? last.msg || 'Error' : ''
@@ -562,7 +563,8 @@ export const useAppStore = defineStore('app', () => {
       if (queryNum !== queryNumber.value) return
 
       // Обновляем resultMulti новыми данными от сервера
-      tab.resultMulti = status || []
+      // markRaw: не реактивим элементы (50к+ результатов)
+      tab.resultMulti = markRaw(status || [])
       const last = status[status.length - 1]
       tab.error = last?.err ? last.msg || 'Error' : ''
 

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue'
+import { ref, shallowRef, computed, watch } from 'vue'
 import { AgGridVue } from 'ag-grid-vue3'
 import { ModuleRegistry } from 'ag-grid-community'
 import { InfiniteRowModelModule } from 'ag-grid-community'
@@ -17,7 +17,7 @@ const props = defineProps<{
 
 const GRID_HEIGHT = 250
 const selectedIndex = ref(0)
-const expanded = ref<boolean[]>([])
+const expanded = shallowRef<boolean[]>([])
 const gridTheme = computed(() => (props.dark ? 'dark' : ''))
 const hasResult = computed(() => props.resultMulti.length > 0)
 
@@ -90,7 +90,10 @@ function selectNext() {
   if (selectedIndex.value < props.resultMulti.length - 1) selectedIndex.value++
 }
 function toggleExpand(idx: number) {
-  expanded.value[idx] = !expanded.value[idx]
+  // shallowRef: мутация элемента не триггерит — создаём новый массив
+  const arr = expanded.value.slice()
+  arr[idx] = !arr[idx]
+  expanded.value = arr
 }
 watch(
   () => props.dark,
