@@ -17,7 +17,8 @@ const props = defineProps<{
 
 const GRID_HEIGHT = 250
 const selectedIndex = ref(0)
-const expanded = shallowRef<boolean[]>([])
+/** Раскрыт ли grid для выбранного результата (только один за раз) */
+const expanded = shallowRef(false)
 const gridTheme = computed(() => (props.dark ? 'dark' : ''))
 const hasResult = computed(() => props.resultMulti.length > 0)
 
@@ -79,7 +80,7 @@ watch(
   () => props.resultMulti,
   (val) => {
     selectedIndex.value = 0
-    expanded.value = val.map(() => false)
+    expanded.value = false
   },
 )
 
@@ -90,10 +91,8 @@ function selectNext() {
   if (selectedIndex.value < props.resultMulti.length - 1) selectedIndex.value++
 }
 function toggleExpand(idx: number) {
-  // shallowRef: мутация элемента не триггерит — создаём новый массив
-  const arr = expanded.value.slice()
-  arr[idx] = !arr[idx]
-  expanded.value = arr
+  selectedIndex.value = idx
+  expanded.value = !expanded.value
 }
 watch(
   () => props.dark,
@@ -281,46 +280,56 @@ if (typeof window !== 'undefined') {
           </button>
         </div>
         <div class="result-list" :class="{ 'result-list-dark': props.dark }">
-          <div
-            v-for="(item, idx) in resultMulti || []"
-            :key="idx"
-            class="result-item"
-            :class="{ 'result-item-active': idx === selectedIndex, 'result-item-dark': props.dark }"
+          <v-virtual-scroll
+            :items="resultMulti || []"
+            :item-height="28"
+            height="100%"
           >
-            <div class="result-header" @click="item.type === 1 && toggleExpand(idx)">
-              <span class="result-index">Result {{ idx + 1 }}:</span>
-              <span class="result-type" :class="{ 'result-type-error': item.err > 0 }">{{
-                typeNames[item.type] || 'UNKNOWN'
-              }}</span>
-              <span v-if="item.err > 0" class="result-msg"
-                >Error {{ item.err }}: {{ item.msg }}</span
+            <template #default="{ item, index }">
+              <div
+                class="result-item"
+                :class="{ 'result-item-active': index === selectedIndex, 'result-item-dark': props.dark }"
+                @click="item.type === 1 && toggleExpand(index)"
               >
-              <span v-else-if="item.type === 0" class="result-msg">NONE</span>
-              <span v-else-if="item.type >= 2" class="result-msg"
-                >Rows affected: {{ item.rowsaffected ?? 0 }}</span
-              >
-              <span v-if="item.type === 1" class="result-arrow">{{
-                expanded[idx] ? '▼' : '▶'
-              }}</span>
-            </div>
-            <div
-              v-if="item.type === 1 && expanded[idx]"
-              class="ag-theme-mode"
-              :data-ag-theme-mode="gridTheme"
-              :style="{ height: GRID_HEIGHT + 'px' }"
-            >
-              <ag-grid-vue
-                :key="'grid-' + idx"
-                :columnDefs="(item.fields || []).map((f: string) => ({ headerName: f, field: f }))"
-                :rowModelType="'infinite'"
-                :datasource="makeDataSource(idx)"
-                :cacheBlockSize="100"
-                :maxConcurrentDatasourceRequests="1"
-                style="height: 100%; width: 100%"
-                :defaultColDef="{ resizable: true }"
-              />
-            </div>
-          </div>
+                <span class="result-index">Result {{ index + 1 }}:</span>
+                <span class="result-type" :class="{ 'result-type-error': item.err > 0 }">{{
+                  typeNames[item.type] || 'UNKNOWN'
+                }}</span>
+                <span v-if="item.err > 0" class="result-msg"
+                  >Error {{ item.err }}: {{ item.msg }}</span
+                >
+                <span v-else-if="item.type === 0" class="result-msg">NONE</span>
+                <span v-else-if="item.type >= 2" class="result-msg"
+                  >Rows affected: {{ item.rowsaffected ?? 0 }}</span
+                >
+                <span v-if="item.type === 1" class="result-arrow">{{
+                  index === selectedIndex && expanded ? '▼' : '▶'
+                }}</span>
+              </div>
+            </template>
+          </v-virtual-scroll>
+        </div>
+        <div
+          v-if="expanded && resultMulti[selectedIndex]?.type === 1"
+          class="ag-theme-mode"
+          :data-ag-theme-mode="gridTheme"
+          :style="{ height: GRID_HEIGHT + 'px' }"
+        >
+          <ag-grid-vue
+            :key="'grid-' + selectedIndex"
+            :columnDefs="
+              (resultMulti[selectedIndex]?.fields || []).map((f: string) => ({
+                headerName: f,
+                field: f,
+              }))
+            "
+            :rowModelType="'infinite'"
+            :datasource="makeDataSource(selectedIndex)"
+            :cacheBlockSize="100"
+            :maxConcurrentDatasourceRequests="1"
+            style="height: 100%; width: 100%"
+            :defaultColDef="{ resizable: true }"
+          />
         </div>
       </template>
     </template>
@@ -417,7 +426,8 @@ if (typeof window !== 'undefined') {
 }
 .result-list {
   flex: 1;
-  overflow-y: auto;
+  overflow: hidden;
+  min-height: 0;
 }
 .result-list-dark {
   background: var(--dark-bg);
@@ -433,24 +443,26 @@ if (typeof window !== 'undefined') {
   background: var(--dark-hover);
 }
 .result-item {
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+  cursor: pointer;
+  gap: 8px;
+  font-size: 13px;
+  height: 28px;
+  box-sizing: border-box;
   border-bottom: 1px solid #eee;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.result-item:hover {
+  background: rgba(50, 102, 144, 0.04);
 }
 .result-item-dark {
   border-bottom: 1px solid var(--dark-border);
 }
 .result-item-active {
   background: rgba(50, 102, 144, 0.08);
-}
-.result-header {
-  display: flex;
-  align-items: center;
-  padding: 6px 12px;
-  cursor: pointer;
-  gap: 8px;
-  font-size: 13px;
-}
-.result-header:hover {
-  background: rgba(50, 102, 144, 0.04);
 }
 .result-index {
   color: #555;
