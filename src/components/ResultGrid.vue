@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, shallowRef, computed, watch, nextTick } from 'vue'
+import { ref, computed, watch, nextTick } from 'vue'
 import { AgGridVue } from 'ag-grid-vue3'
 import { ModuleRegistry } from 'ag-grid-community'
 import { InfiniteRowModelModule } from 'ag-grid-community'
@@ -17,12 +17,10 @@ const props = defineProps<{
 
 const GRID_HEIGHT = 250
 const selectedIndex = ref(0)
-/** ref на виртуальный список результатов (для scrollToIndex) */
-const resultScrollRef = ref<any>(null)
 /** Открыт ли dropdown навигации */
 const dropdownOpen = ref(false)
-/** Раскрыт ли grid для выбранного результата (только один за раз) */
-const expanded = shallowRef(false)
+/** Раскрыты ли grid'ы для результатов (по индексу, как раньше) */
+const expanded = ref<boolean[]>([])
 const gridTheme = computed(() => (props.dark ? 'dark' : ''))
 const hasResult = computed(() => props.resultMulti.length > 0)
 
@@ -84,7 +82,7 @@ watch(
   () => props.resultMulti,
   (val) => {
     selectedIndex.value = 0
-    expanded.value = false
+    expanded.value = val.map(() => false)
   },
 )
 
@@ -100,32 +98,23 @@ function selectNext() {
     scrollToVisible(selectedIndex.value)
   }
 }
-/** Минимальный скролл к элементу: вверх/вниз только если он вне видимой области */
+/** Прокрутка списка к выбранному элементу (в DOM, обычный v-for) */
 function scrollToVisible(idx: number) {
   nextTick(() => {
-    const el = resultScrollRef.value?.$el as HTMLElement | undefined
-    if (!el) return
-    const itemHeight = 28
-    const itemTop = idx * itemHeight
-    const viewH = el.clientHeight
-    const scrollTop = el.scrollTop
-    if (itemTop < scrollTop) {
-      el.scrollTop = itemTop
-    } else if (itemTop + itemHeight > scrollTop + viewH) {
-      el.scrollTop = itemTop + itemHeight - viewH
-    }
+    const el = document.querySelector(`[data-result-idx="${idx}"]`)
+    el?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
   })
 }
 /** Выбор из dropdown: обновляем индекс + закрываем меню + прокручиваем список */
 function selectFromDropdown(idx: number) {
   selectedIndex.value = idx
   dropdownOpen.value = false
-  // Прокрутка виртуального списка к выбранному индексу
+  // Прокрутка списка к выбранному индексу
   scrollToVisible(idx)
 }
 function toggleExpand(idx: number) {
   selectedIndex.value = idx
-  expanded.value = !expanded.value
+  expanded.value[idx] = !expanded.value[idx]
 }
 watch(
   () => props.dark,
@@ -345,57 +334,47 @@ if (typeof window !== 'undefined') {
           </button>
         </div>
         <div class="result-list" :class="{ 'result-list-dark': props.dark }">
-          <v-virtual-scroll
-            ref="resultScrollRef"
-            :items="resultMulti || []"
-            :item-height="28"
-            height="100%"
+          <div
+            v-for="(item, idx) in resultMulti || []"
+            :key="idx"
+            :data-result-idx="idx"
+            class="result-item"
+            :class="{ 'result-item-active': idx === selectedIndex, 'result-item-dark': props.dark }"
           >
-            <template #default="{ item, index }">
-              <div
-                class="result-item"
-                :class="{ 'result-item-active': index === selectedIndex, 'result-item-dark': props.dark }"
-                @click="item.type === 1 && toggleExpand(index)"
+            <div class="result-header" @click="item.type === 1 && toggleExpand(idx)">
+              <span class="result-index">Result {{ idx + 1 }}:</span>
+              <span class="result-type" :class="{ 'result-type-error': item.err > 0 }">{{
+                typeNames[item.type] || 'UNKNOWN'
+              }}</span>
+              <span v-if="item.err > 0" class="result-msg"
+                >Error {{ item.err }}: {{ item.msg }}</span
               >
-                <span class="result-index">Result {{ index + 1 }}:</span>
-                <span class="result-type" :class="{ 'result-type-error': item.err > 0 }">{{
-                  typeNames[item.type] || 'UNKNOWN'
-                }}</span>
-                <span v-if="item.err > 0" class="result-msg"
-                  >Error {{ item.err }}: {{ item.msg }}</span
-                >
-                <span v-else-if="item.type === 0" class="result-msg">NONE</span>
-                <span v-else-if="item.type >= 2" class="result-msg"
-                  >Rows affected: {{ item.rowsaffected ?? 0 }}</span
-                >
-                <span v-if="item.type === 1" class="result-arrow">{{
-                  index === selectedIndex && expanded ? '▼' : '▶'
-                }}</span>
-              </div>
-            </template>
-          </v-virtual-scroll>
-        </div>
-        <div
-          v-if="expanded && resultMulti[selectedIndex]?.type === 1"
-          class="ag-theme-mode"
-          :data-ag-theme-mode="gridTheme"
-          :style="{ height: GRID_HEIGHT + 'px' }"
-        >
-          <ag-grid-vue
-            :key="'grid-' + selectedIndex"
-            :columnDefs="
-              (resultMulti[selectedIndex]?.fields || []).map((f: string) => ({
-                headerName: f,
-                field: f,
-              }))
-            "
-            :rowModelType="'infinite'"
-            :datasource="makeDataSource(selectedIndex)"
-            :cacheBlockSize="100"
-            :maxConcurrentDatasourceRequests="1"
-            style="height: 100%; width: 100%"
-            :defaultColDef="{ resizable: true }"
-          />
+              <span v-else-if="item.type === 0" class="result-msg">NONE</span>
+              <span v-else-if="item.type >= 2" class="result-msg"
+                >Rows affected: {{ item.rowsaffected ?? 0 }}</span
+              >
+              <span v-if="item.type === 1" class="result-arrow">{{
+                expanded[idx] ? '▼' : '▶'
+              }}</span>
+            </div>
+            <div
+              v-if="item.type === 1 && expanded[idx]"
+              class="ag-theme-mode"
+              :data-ag-theme-mode="gridTheme"
+              :style="{ height: GRID_HEIGHT + 'px' }"
+            >
+              <ag-grid-vue
+                :key="'grid-' + idx"
+                :columnDefs="(item.fields || []).map((f: string) => ({ headerName: f, field: f }))"
+                :rowModelType="'infinite'"
+                :datasource="makeDataSource(idx)"
+                :cacheBlockSize="100"
+                :maxConcurrentDatasourceRequests="1"
+                style="height: 100%; width: 100%"
+                :defaultColDef="{ resizable: true }"
+              />
+            </div>
+          </div>
         </div>
       </template>
     </template>
@@ -522,8 +501,7 @@ if (typeof window !== 'undefined') {
 }
 .result-list {
   flex: 1;
-  overflow: hidden;
-  min-height: 0;
+  overflow-y: auto;
 }
 .result-list-dark {
   background: var(--dark-bg);
@@ -539,17 +517,7 @@ if (typeof window !== 'undefined') {
   background: var(--dark-hover);
 }
 .result-item {
-  display: flex;
-  align-items: center;
-  padding: 0 12px;
-  cursor: pointer;
-  gap: 8px;
-  font-size: 13px;
-  height: 28px;
-  box-sizing: border-box;
   border-bottom: 1px solid #eee;
-  white-space: nowrap;
-  overflow: hidden;
 }
 .result-item:hover {
   background: rgba(50, 102, 144, 0.04);
@@ -559,6 +527,17 @@ if (typeof window !== 'undefined') {
 }
 .result-item-active {
   background: rgba(50, 102, 144, 0.08);
+}
+.result-header {
+  display: flex;
+  align-items: center;
+  padding: 6px 12px;
+  cursor: pointer;
+  gap: 8px;
+  font-size: 13px;
+}
+.result-header:hover {
+  background: rgba(50, 102, 144, 0.04);
 }
 .result-index {
   color: #555;
