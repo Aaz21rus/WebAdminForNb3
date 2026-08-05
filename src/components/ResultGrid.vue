@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, shallowRef, computed, watch } from 'vue'
+import { ref, shallowRef, computed, watch, nextTick } from 'vue'
 import { AgGridVue } from 'ag-grid-vue3'
 import { ModuleRegistry } from 'ag-grid-community'
 import { InfiniteRowModelModule } from 'ag-grid-community'
@@ -89,6 +89,18 @@ function selectPrev() {
 }
 function selectNext() {
   if (selectedIndex.value < props.resultMulti.length - 1) selectedIndex.value++
+}
+/** Выбор из dropdown: обновляем индекс + прокручиваем список к элементу */
+function selectFromDropdown(idx: number) {
+  selectedIndex.value = idx
+  // Прокрутка виртуального списка к выбранному элементу
+  nextTick(() => {
+    const container = document.querySelector('.result-list .v-virtual-scroll')
+    const el = document.querySelector('.result-list .result-item-active')
+    if (container && el) {
+      el.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+    }
+  })
 }
 function toggleExpand(idx: number) {
   selectedIndex.value = idx
@@ -261,7 +273,39 @@ if (typeof window !== 'undefined') {
               />
             </svg>
           </button>
-          <span class="result-label" :class="{ 'dark-text': props.dark }">{{ selectedLabel }}</span>
+          <v-menu :close-on-content-click="false">
+            <template #activator="{ props: menuProps }">
+              <button
+                v-bind="menuProps"
+                class="nav-btn dropdown-trigger"
+                :class="{ 'dark-btn': props.dark }"
+                title="Select result"
+              >
+                <span class="dropdown-label">{{ selectedLabel }}</span>
+                <svg width="10" height="10" viewBox="0 0 10 10">
+                  <path d="M1 3.5l4 4 4-4" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round" />
+                </svg>
+              </button>
+            </template>
+            <v-list density="compact" class="dropdown-list">
+              <v-virtual-scroll :items="resultMulti || []" :item-height="28" height="400">
+                <template #default="{ item, index }">
+                  <v-list-item
+                    density="compact"
+                    :active="index === selectedIndex"
+                    @click="selectFromDropdown(index)"
+                  >
+                    <v-list-item-title class="dropdown-item-title">
+                      Result {{ index + 1 }}: {{ typeNames[item.type] || 'UNKNOWN'
+                      }}<template v-if="item.err > 0"> — Error</template>
+                      <template v-else-if="item.type === 1"> ({{ item.rowscount ?? 0 }} rows)</template>
+                      <template v-else-if="item.type >= 2"> ({{ item.rowsaffected ?? 0 }})</template>
+                    </v-list-item-title>
+                  </v-list-item>
+                </template>
+              </v-virtual-scroll>
+            </v-list>
+          </v-menu>
           <button
             class="nav-btn"
             :class="{ 'dark-btn': props.dark }"
@@ -405,6 +449,30 @@ if (typeof window !== 'undefined') {
   font-weight: 500;
   min-width: 150px;
   user-select: none;
+}
+.dropdown-trigger {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 160px;
+  padding: 0 8px;
+}
+.dropdown-label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 12px;
+  font-weight: 500;
+}
+.dropdown-list {
+  max-height: 400px;
+  overflow: hidden;
+}
+.dropdown-item-title {
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .dark-text {
   color: var(--dark-accent) !important;
