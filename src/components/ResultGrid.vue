@@ -16,6 +16,8 @@ const props = defineProps<{
 }>()
 
 const GRID_HEIGHT = 250
+const DROPDOWN_MAX_HEIGHT = 400
+const DROPDOWN_ITEM_HEIGHT = 28
 const selectedIndex = ref(0)
 /** Открыт ли dropdown навигации */
 const dropdownOpen = ref(false)
@@ -23,6 +25,12 @@ const dropdownOpen = ref(false)
 const expanded = ref<boolean[]>([])
 const gridTheme = computed(() => (props.dark ? 'dark' : ''))
 const hasResult = computed(() => props.resultMulti.length > 0)
+/** Высота dropdown: min(кол-во × 28, 400) — компактно для малых, cap для больших */
+const dropdownHeight = computed(() => {
+  const count = props.resultMulti.length
+  if (count <= 1) return DROPDOWN_ITEM_HEIGHT * 2
+  return Math.min(count * DROPDOWN_ITEM_HEIGHT, DROPDOWN_MAX_HEIGHT)
+})
 
 const typeNames: Record<number, string> = {
   0: 'NONE',
@@ -298,7 +306,11 @@ if (typeof window !== 'undefined') {
               </button>
             </template>
             <v-list density="compact" class="dropdown-list">
-              <v-virtual-scroll :items="resultMulti || []" :item-height="28" height="400">
+              <v-virtual-scroll
+                :items="resultMulti || []"
+                :item-height="DROPDOWN_ITEM_HEIGHT"
+                :height="dropdownHeight"
+              >
                 <template #default="{ item, index }">
                   <v-list-item
                     density="compact"
@@ -467,7 +479,7 @@ if (typeof window !== 'undefined') {
 }
 .dropdown-list {
   /* v-list имеет overflow-y:auto по умолчанию — глушим, чтобы не было 2-го бара.
-     Высотой управляет VVirtualScroll (height=400) */
+     Высотой управляет VVirtualScroll (dropdownHeight, cap 400px) */
   max-height: 400px;
   overflow: hidden !important;
   padding: 0;
