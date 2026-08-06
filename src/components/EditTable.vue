@@ -71,7 +71,7 @@
                 :disabled="checkIdnt(ix)"
                 hide-details
                 density="compact"
-                @click.stop="onIdentityClick(ix, item.identity.bool)"
+                @click.prevent.stop="onIdentityClick(ix, item.identity.bool)"
               />
             </td>
             <td class="cell">
