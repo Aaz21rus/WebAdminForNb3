@@ -49,7 +49,13 @@
               />
             </td>
             <td class="cell">
-              <v-checkbox v-model="item.pk" :disabled="checkPk(ix)" hide-details density="compact" />
+              <v-checkbox
+                v-model="item.pk"
+                :disabled="checkPk(ix)"
+                hide-details
+                density="compact"
+                @click="onPkClick(ix)"
+              />
             </td>
             <td class="cell">
               <v-checkbox v-model="item.fk" :disabled="checkFk(ix)" hide-details density="compact" />
@@ -227,6 +233,20 @@ function checkFk(ix: number): boolean {
 function checkPkNull(ix: number): boolean {
   const pkIx = items.value.findIndex((i) => i.pk)
   return pkIx === ix
+}
+
+/** Клик по PK: если включаем — снимаем FK, очищаем FK table, ставим NOT NULL */
+function onPkClick(ix: number) {
+  const item = items.value[ix]
+  if (!item) return
+  // v-model переключит pk после click; здесь обрабатываем момент включения
+  if (!item.pk) {
+    if (item.fk) {
+      item.fk = false
+      item.linktable = ''
+    }
+    item.nullable = true
+  }
 }
 
 /** Identity доступен только для int/bigint, и только одна колонка */
