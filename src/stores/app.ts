@@ -232,6 +232,9 @@ export const useAppStore = defineStore('app', () => {
       }
       if (response.version) serverVersion.value = response.version
       updateMenuForDb(dbPort, response.data, response.indexes)
+      // Триггерим перерисовку LeftMenu (watch на menuList):
+      // rawTablesByPort обновился, но menuList не менялся — пересоздаём ссылку
+      menuList.value = [...menuList.value]
     } catch (error) {
       console.error('[Store] Failed to load tables:', error)
     } finally {
