@@ -59,6 +59,7 @@
                 v-model="item.linktable"
                 :items="tablesArr"
                 :disabled="!item.fk"
+                :filter="comboboxFilter"
                 density="compact"
                 variant="outlined"
                 hide-details
@@ -236,6 +237,12 @@ function checkIdnt(ix: number): boolean {
   const idntIx = items.value.findIndex((i) => i.identity.bool)
   if (idntIx === -1) return false
   return idntIx !== ix
+}
+
+/** Фильтр combobox FK table: подстрока в названии таблицы (регистронезависимо) */
+function comboboxFilter(item: any, query: string): boolean {
+  const name = typeof item === 'string' ? item : item?.title || item?.name || ''
+  return name.toLowerCase().includes((query || '').toLowerCase())
 }
 
 /** Клик по чекбоксу Identity: включение открывает диалог, снятие — просто false */
