@@ -5,6 +5,7 @@ import { useAppStore } from '@/stores/app'
 
 /** Базовый URL API */
 const BASE_URL = 'http://127.0.0.1:8008'
+// const BASE_URL = ''
 
 /** Счётчик активных запросов к API (для индикатора загрузки) */
 export const pendingRequests = ref(0)
