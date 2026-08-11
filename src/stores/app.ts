@@ -72,6 +72,23 @@ export const useAppStore = defineStore('app', () => {
     showSnackbar(message, 'error')
   }
 
+  // === Защита от параллельных запросов (busy) ===
+  const busy = ref<boolean>(false)
+
+  /**
+   * Выполнить операцию исключительно: если сервер занят (busy) — игнорируем.
+   * busy снимается в finally ПОСЛЕ всех внутренних await (включая loadDBList).
+   */
+  async function runExclusive<T>(fn: () => Promise<T>): Promise<T | null> {
+    if (busy.value) return null
+    busy.value = true
+    try {
+      return await fn()
+    } finally {
+      busy.value = false
+    }
+  }
+
   // Backup database
   const backupDialog = ref<{ show: boolean; dbpath: string; error: string }>({
     show: false, dbpath: '', error: '',
@@ -515,6 +532,7 @@ export const useAppStore = defineStore('app', () => {
       if (tab.idconnect === null) return
     }
     isRunningQuery.value = true
+    busy.value = true
     queryNumber.value++
     tab.status = 'running'
     const currentQueryNumber = queryNumber.value
@@ -554,6 +572,7 @@ export const useAppStore = defineStore('app', () => {
     } finally {
       if (currentQueryNumber === queryNumber.value) {
         isRunningQuery.value = false
+        busy.value = false
       }
     }
   }
@@ -599,88 +618,100 @@ export const useAppStore = defineStore('app', () => {
       }
     }
     isRunningQuery.value = false
+    busy.value = false
   }
 
   /** Выполнить DDL (CREATE/ALTER TABLE) для редактора таблиц; возвращает ошибку или null */
   async function executeDdl(sql: string, port: number): Promise<string | null> {
-    if (!guid.value || !token.value) return 'Not authenticated'
-    let idconn = lastIdconnect.value
-    if (idconn === null) {
-      try {
-        const resp = await api.createIdconnect(guid.value, token.value)
-        if (!resp.err && resp.idconnect !== undefined) idconn = resp.idconnect
-      } catch {}
-      if (idconn === null) return 'Failed to create connection'
-      lastIdconnect.value = idconn
-    }
+    // Защита от параллельных DDL — если сервер занят, игнорируем
+    if (busy.value) return 'Server is busy, try again'
+    busy.value = true
     try {
-      queryNumber.value++
-      const results = await api.executeSQL(port, sql, idconn, guid.value, token.value, queryNumber.value)
-      const last = results[results.length - 1]
-      if (last?.err) return last.msg || 'Error executing DDL'
-      return null
-    } catch (error: any) {
-      return error.message || 'Failed to execute DDL'
+      if (!guid.value || !token.value) return 'Not authenticated'
+      let idconn = lastIdconnect.value
+      if (idconn === null) {
+        try {
+          const resp = await api.createIdconnect(guid.value, token.value)
+          if (!resp.err && resp.idconnect !== undefined) idconn = resp.idconnect
+        } catch {}
+        if (idconn === null) return 'Failed to create connection'
+        lastIdconnect.value = idconn
+      }
+      try {
+        queryNumber.value++
+        const results = await api.executeSQL(port, sql, idconn, guid.value, token.value, queryNumber.value)
+        const last = results[results.length - 1]
+        if (last?.err) return last.msg || 'Error executing DDL'
+        return null
+      } catch (error: any) {
+        return error.message || 'Failed to execute DDL'
+      }
+    } finally {
+      busy.value = false
     }
   }
 
   async function stopDb(port: number): Promise<void> {
-    const db = dblist.value.find((d) => d.port === port)
-    if (!db) return
-    try {
-      const resp = await api.stopDb(port, db.dbname, db.dbpath, guid.value)
-      if (resp.err) return
-      await loadDBList()
-    } catch {}
+    await runExclusive(async () => {
+      const db = dblist.value.find((d) => d.port === port)
+      if (!db) return
+      try {
+        const resp = await api.stopDb(port, db.dbname, db.dbpath, guid.value)
+        if (resp.err) return
+        await loadDBList()
+      } catch {}
+    })
   }
 
   async function startDb(port: number): Promise<void> {
-    // Сначала ищем БД по порту
-    const db = dblist.value.find((d) => d.port === port)
-    // Если не нашли — возможно это новый порт из диалога, берём данные из portDialog
-    if (!db && portDialog.value.dbname) {
-      const resp = await api.startDb(
-        port,
-        portDialog.value.dbname,
-        portDialog.value.dbpath,
-        guid.value,
-      )
-      if (resp.err) {
-        if (resp.err === 2) {
-          portDialog.value = {
-            show: true,
-            port,
-            dbname: portDialog.value.dbname,
-            dbpath: portDialog.value.dbpath,
-            action: 'start',
+    await runExclusive(async () => {
+      // Сначала ищем БД по порту
+      const db = dblist.value.find((d) => d.port === port)
+      // Если не нашли — возможно это новый порт из диалога, берём данные из portDialog
+      if (!db && portDialog.value.dbname) {
+        const resp = await api.startDb(
+          port,
+          portDialog.value.dbname,
+          portDialog.value.dbpath,
+          guid.value,
+        )
+        if (resp.err) {
+          if (resp.err === 2) {
+            portDialog.value = {
+              show: true,
+              port,
+              dbname: portDialog.value.dbname,
+              dbpath: portDialog.value.dbpath,
+              action: 'start',
+            }
+          } else {
+            showError(resp.msg || `Error starting database (err: ${resp.err})`)
           }
-        } else {
-          showError(resp.msg || `Error starting database (err: ${resp.err})`)
+          return
         }
+        await loadDBList()
         return
       }
-      await loadDBList()
-      return
-    }
-    if (!db) return
-    try {
-      const resp = await api.startDb(port, db.dbname, db.dbpath, guid.value)
-      if (resp.err) {
-        if (resp.err === 2) {
-          portDialog.value = {
-            show: true,
-            port,
-            dbname: db.dbname,
-            dbpath: db.dbpath,
-            action: 'start',
+      if (!db) return
+      try {
+        const resp = await api.startDb(port, db.dbname, db.dbpath, guid.value)
+        if (resp.err) {
+          if (resp.err === 2) {
+            portDialog.value = {
+              show: true,
+              port,
+              dbname: db.dbname,
+              dbpath: db.dbpath,
+              action: 'start',
+            }
+          } else {
+            showError(resp.msg || `Error starting database (err: ${resp.err})`)
           }
-        } else {
-          showError(resp.msg || `Error starting database (err: ${resp.err})`)
+          return
         }
-        return
-      }
-      await loadDBList()
-    } catch {}
+        await loadDBList()
+      } catch {}
+    })
   }
 
   /** Показать confirm перед удалением БД (разрушительная операция) */
@@ -700,21 +731,23 @@ export const useAppStore = defineStore('app', () => {
     if (pendingDeletePort === null) return
     const port = pendingDeletePort
     pendingDeletePort = null
-    const db = dblist.value.find((d) => d.port === port)
-    if (!db) return
-    try {
-      const resp = await api.deleteDb(port, db.dbname, db.dbpath, guid.value, token.value!)
-      if (resp.err) {
-        if (resp.err === 401) {
-          handleUnauthorized()
+    await runExclusive(async () => {
+      const db = dblist.value.find((d) => d.port === port)
+      if (!db) return
+      try {
+        const resp = await api.deleteDb(port, db.dbname, db.dbpath, guid.value, token.value!)
+        if (resp.err) {
+          if (resp.err === 401) {
+            handleUnauthorized()
+            return
+          }
+          showError(resp.msg || `Error deleting database (err: ${resp.err})`)
           return
         }
-        showError(resp.msg || `Error deleting database (err: ${resp.err})`)
-        return
-      }
-      await loadDBList()
-      showSnackbar(`Database ${db.dbname} deleted`)
-    } catch {}
+        await loadDBList()
+        showSnackbar(`Database ${db.dbname} deleted`)
+      } catch {}
+    })
   }
 
   /** Показать confirm перед удалением таблицы */
@@ -732,15 +765,17 @@ export const useAppStore = defineStore('app', () => {
     if (!pendingDeleteTable) return
     const { port, tableName } = pendingDeleteTable
     pendingDeleteTable = null
-    try {
-      const err = await executeDdl(`DROP TABLE [${tableName}]`, port)
-      if (err) {
-        showError(err)
-        return
-      }
-      await loadDbTables(port)
-      showSnackbar(`Table ${tableName} deleted`)
-    } catch {}
+    await runExclusive(async () => {
+      try {
+        const err = await executeDdl(`DROP TABLE [${tableName}]`, port)
+        if (err) {
+          showError(err)
+          return
+        }
+        await loadDbTables(port)
+        showSnackbar(`Table ${tableName} deleted`)
+      } catch {}
+    })
   }
 
   /** Показать confirm перед удалением индекса */
@@ -758,15 +793,17 @@ export const useAppStore = defineStore('app', () => {
     if (!pendingDeleteIndex) return
     const { port, tableName, indexName } = pendingDeleteIndex
     pendingDeleteIndex = null
-    try {
-      const err = await executeDdl(`DROP INDEX [${indexName}] ON [${tableName}]`, port)
-      if (err) {
-        showError(err)
-        return
-      }
-      await loadDbTables(port)
-      showSnackbar(`Index ${indexName} deleted`)
-    } catch {}
+    await runExclusive(async () => {
+      try {
+        const err = await executeDdl(`DROP INDEX [${indexName}] ON [${tableName}]`, port)
+        if (err) {
+          showError(err)
+          return
+        }
+        await loadDbTables(port)
+        showSnackbar(`Index ${indexName} deleted`)
+      } catch {}
+    })
   }
 
   // Create database
@@ -807,39 +844,41 @@ export const useAppStore = defineStore('app', () => {
     const port = dlg.port
     const dbpath = dlg.dbpath
     dlg.show = false
-    loading.value = true
-    try {
-      const resp = await api.createDb(port, trimmedName, dbpath, guid.value)
-      if (resp.err) {
-        if (resp.err === 301) {
-          showError('Administrative server restarted')
-        } else {
-          switch (resp.err) {
-            case 1: {
-              // Инфо: показываем сообщение сервера и обновляем список (поведение из старого проекта)
-              const mesage = resp.msg?.split(': ')[1] ?? resp.msg
-              if (mesage) showError(mesage)
-              await loadDBList()
-              break
+    await runExclusive(async () => {
+      loading.value = true
+      try {
+        const resp = await api.createDb(port, trimmedName, dbpath, guid.value)
+        if (resp.err) {
+          if (resp.err === 301) {
+            showError('Administrative server restarted')
+          } else {
+            switch (resp.err) {
+              case 1: {
+                // Инфо: показываем сообщение сервера и обновляем список (поведение из старого проекта)
+                const mesage = resp.msg?.split(': ')[1] ?? resp.msg
+                if (mesage) showError(mesage)
+                await loadDBList()
+                break
+              }
+              case 2:
+                // Порт занят — открываем portDialog для выбора другого порта
+                portDialog.value = { show: true, port, dbname: trimmedName, dbpath, action: 'create' }
+                break
+              default:
+                showError(resp.msg || `Error creating database (err: ${resp.err})`)
+                break
             }
-            case 2:
-              // Порт занят — открываем portDialog для выбора другого порта
-              portDialog.value = { show: true, port, dbname: trimmedName, dbpath, action: 'create' }
-              break
-            default:
-              showError(resp.msg || `Error creating database (err: ${resp.err})`)
-              break
           }
+          return
         }
-        return
+        // Успех
+        await loadDBList()
+      } catch (error: any) {
+        showError(error.message || 'Failed to create database')
+      } finally {
+        loading.value = false
       }
-      // Успех
-      await loadDBList()
-    } catch (error: any) {
-      showError(error.message || 'Failed to create database')
-    } finally {
-      loading.value = false
-    }
+    })
   }
 
   /** Повторная попытка создать БД с новым портом (из portDialog при err:2) */
@@ -847,39 +886,41 @@ export const useAppStore = defineStore('app', () => {
     const pd = portDialog.value
     const dbname = pd.dbname.trim()
     if (!dbname || port <= 0 || port > 65535) return
-    loading.value = true
-    try {
-      const resp = await api.createDb(port, dbname, pd.dbpath, guid.value)
-      if (resp.err) {
-        if (resp.err === 301) {
-          showError('Administrative server restarted')
-        } else {
-          switch (resp.err) {
-            case 1: {
-              const mesage = resp.msg?.split(': ')[1] ?? resp.msg
-              if (mesage) showError(mesage)
-              await loadDBList()
-              break
+    await runExclusive(async () => {
+      loading.value = true
+      try {
+        const resp = await api.createDb(port, dbname, pd.dbpath, guid.value)
+        if (resp.err) {
+          if (resp.err === 301) {
+            showError('Administrative server restarted')
+          } else {
+            switch (resp.err) {
+              case 1: {
+                const mesage = resp.msg?.split(': ')[1] ?? resp.msg
+                if (mesage) showError(mesage)
+                await loadDBList()
+                break
+              }
+              case 2:
+                // Порт снова занят — оставляем portDialog открытым с обновлённым портом
+                portDialog.value = { show: true, port, dbname, dbpath: pd.dbpath, action: 'create' }
+                break
+              default:
+                showError(resp.msg || `Error creating database (err: ${resp.err})`)
+                break
             }
-            case 2:
-              // Порт снова занят — оставляем portDialog открытым с обновлённым портом
-              portDialog.value = { show: true, port, dbname, dbpath: pd.dbpath, action: 'create' }
-              break
-            default:
-              showError(resp.msg || `Error creating database (err: ${resp.err})`)
-              break
           }
+          return
         }
-        return
+        // Успех
+        await loadDBList()
+        portDialog.value.show = false
+      } catch (error: any) {
+        showError(error.message || 'Failed to create database')
+      } finally {
+        loading.value = false
       }
-      // Успех
-      await loadDBList()
-      portDialog.value.show = false
-    } catch (error: any) {
-      showError(error.message || 'Failed to create database')
-    } finally {
-      loading.value = false
-    }
+    })
   }
 
   // Open database (по сути cmd:1 — запуск БД с ручным указанием пути)
@@ -904,6 +945,8 @@ export const useAppStore = defineStore('app', () => {
 
   /** Отправить запрос на открытие БД (cmd:1) с закрытием формы */
   async function submitOpenDatabase(name: string, port: number, path: string): Promise<void> {
+    if (busy.value) return
+    busy.value = true
     loading.value = true
     try {
       const resp = await api.startDb(port, name, path, guid.value)
@@ -935,6 +978,7 @@ export const useAppStore = defineStore('app', () => {
       showError(error.message || 'Failed to open database')
     } finally {
       loading.value = false
+      busy.value = false
     }
   }
 
@@ -986,6 +1030,8 @@ export const useAppStore = defineStore('app', () => {
     const pd = portDialog.value
     const dbname = pd.dbname.trim()
     if (!dbname || port <= 0 || port > 65535) return
+    if (busy.value) return
+    busy.value = true
     loading.value = true
     try {
       const resp = await api.startDb(port, dbname, pd.dbpath, guid.value)
@@ -1018,6 +1064,7 @@ export const useAppStore = defineStore('app', () => {
       showError(error.message || 'Failed to open database')
     } finally {
       loading.value = false
+      busy.value = false
     }
   }
 
@@ -1058,6 +1105,8 @@ export const useAppStore = defineStore('app', () => {
     const db = backupDbRef
     const path = backuppath
     dlg.show = false
+    if (busy.value) return
+    busy.value = true
     loading.value = true
     try {
       const resp = await api.backupDb(db.port, db.dbname, db.dbpath, path, guid.value)
@@ -1075,6 +1124,7 @@ export const useAppStore = defineStore('app', () => {
       showError(error.message || 'Failed to backup database')
     } finally {
       loading.value = false
+      busy.value = false
     }
   }
 
@@ -1121,6 +1171,8 @@ export const useAppStore = defineStore('app', () => {
     const { port, dbname, dbpath, backuppath } = pendingRestoreData
     pendingRestoreData = null
     restoreDialog.value.show = false
+    if (busy.value) return
+    busy.value = true
     loading.value = true
     try {
       const resp = await api.restoreDb(port, dbname, dbpath, backuppath, guid.value)
@@ -1145,6 +1197,7 @@ export const useAppStore = defineStore('app', () => {
       showError(error.message || 'Failed to restore database')
     } finally {
       loading.value = false
+      busy.value = false
     }
   }
 
@@ -1279,6 +1332,7 @@ export const useAppStore = defineStore('app', () => {
     closeContactsDialog,
     queryNumber,
     isRunningQuery,
+    busy,
     lastIdconnect,
     lastQueryNumber,
     portDialog,
