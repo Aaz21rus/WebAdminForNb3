@@ -514,6 +514,14 @@ export const useAppStore = defineStore('app', () => {
     createTab(undefined, sql)
   }
 
+  /** Обновить список БД + схему (Refresh из контекстного меню). Игнор при busy */
+  async function refreshDb(port: number): Promise<void> {
+    await runExclusive(async () => {
+      await loadDBList()
+      await loadDbTables(port)
+    })
+  }
+
   // SQL query
   async function executeCurrentQuery(): Promise<void> {
     const tab = activeTab.value
@@ -1284,6 +1292,7 @@ export const useAppStore = defineStore('app', () => {
     openCreateIndexTab,
     openSelectTop1000,
     openCreateTableScript,
+    refreshDb,
     saveTabsToStorage,
     restoreTabs,
     tabs,
