@@ -334,6 +334,10 @@ function buildCreateSql(): string | null {
       errorMsg.value = 'Enter FK table'
       return null
     }
+    if (e.fk && e.linktable && !tablesArr.value.includes(e.linktable)) {
+      errorMsg.value = `Table ${e.linktable} does not exist. Create it before ${nameTbl.value} or remove the FK.`
+      return null
+    }
     if (e.identity.bool && e.type !== 'int' && e.type !== 'bigint') {
       errorMsg.value = 'The data type of the "Identity" column does not belong to the "INT" or "BIGINT" types'
       return null
@@ -374,6 +378,10 @@ function buildAlterSql(): string | null {
     }
     if (e.fk && !e.linktable) {
       errorMsg.value = 'Enter FK table'
+      return null
+    }
+    if (e.fk && e.linktable && !tablesArr.value.includes(e.linktable)) {
+      errorMsg.value = `Table ${e.linktable} does not exist. Create it before ${nameTbl.value} or remove the FK.`
       return null
     }
     if (e.identity.bool && e.type !== 'int' && e.type !== 'bigint') {
