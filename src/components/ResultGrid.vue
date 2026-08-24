@@ -395,6 +395,7 @@ if (typeof window !== 'undefined') {
   <div
     v-if="ctxMenu.show"
     class="ctx-menu"
+    :class="{ 'dark-btn': props.dark }"
     :style="{ left: ctxMenu.x + 'px', top: ctxMenu.y + 'px' }"
   >
     <div v-for="f in ctxMenu.fields" :key="f" class="ctx-item-row">
@@ -613,5 +614,27 @@ if (typeof window !== 'undefined') {
 .ctx-item:hover {
   background: rgba(127, 127, 127, 0.75);
   color: white;
+}
+/* Тёмная тема контекстного меню (GitHub Dark) */
+.ctx-menu.dark-btn {
+  background: var(--dark-surface);
+  border: 1px solid var(--dark-border);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+}
+.ctx-menu.dark-btn .ctx-item-row {
+  color: var(--dark-text);
+}
+.ctx-menu.dark-btn .ctx-label {
+  color: var(--dark-text);
+}
+.ctx-menu.dark-btn .ctx-divider {
+  background: var(--dark-border);
+}
+.ctx-menu.dark-btn .ctx-item {
+  color: var(--dark-text);
+}
+.ctx-menu.dark-btn .ctx-item:hover {
+  background: var(--dark-hover);
+  color: var(--dark-text);
 }
 </style>
