@@ -71,25 +71,26 @@ export const useAppStore = defineStore('app', () => {
   function showError(message: string): void {
     showSnackbar(message, 'error')
   }
-
   // === Защита от параллельных запросов (busy) ===
-  const busy = ref<boolean>(false)
-
+  // Счётчик активных операций вместо флага: SELECT можно параллельно с бэкапом,
+  // но DDL/delete/stop/restore блокируются, пока busy > 0
+  const busy = ref<number>(0)
   /**
    * Выполнить операцию исключительно: если сервер занят (busy) — игнорируем.
    * busy снимается в finally ПОСЛЕ всех внутренних await (включая loadDBList).
    */
   async function runExclusive<T>(fn: () => Promise<T>): Promise<T | null> {
-    if (busy.value) return null
-    busy.value = true
+    if (busy.value > 0) {
+      showSnackbar('Another operation is in progress. Please wait.', 'warning')
+      return null
+    }
+    busy.value++
     try {
       return await fn()
     } finally {
-      busy.value = false
+      busy.value--
     }
   }
-
-  // Backup database
   const backupDialog = ref<{ show: boolean; dbpath: string; error: string }>({
     show: false, dbpath: '', error: '',
   })
@@ -540,7 +541,7 @@ export const useAppStore = defineStore('app', () => {
       if (tab.idconnect === null) return
     }
     isRunningQuery.value = true
-    busy.value = true
+    busy.value++
     queryNumber.value++
     tab.status = 'running'
     const currentQueryNumber = queryNumber.value
@@ -578,9 +579,11 @@ export const useAppStore = defineStore('app', () => {
         // SQL-ошибка показывается в ResultGrid через resultMulti/tab.error
       }
     } finally {
+      // Декремент всегда — даже если запрос был заменён новым (queryNumber изменился),
+      // иначе счётчик busy "протечёт" и заблокирует все последующие операции
+      busy.value--
       if (currentQueryNumber === queryNumber.value) {
         isRunningQuery.value = false
-        busy.value = false
       }
     }
   }
@@ -625,15 +628,18 @@ export const useAppStore = defineStore('app', () => {
         api.cancelRequest(tab.idconnect, guid.value, token.value, queryNumber.value)
       }
     }
-    isRunningQuery.value = false
-    busy.value = false
+    // Декремент только если запрос ещё выполнялся (иначе счётчик уйдёт в минус)
+    if (isRunningQuery.value) {
+      isRunningQuery.value = false
+      busy.value--
+    }
   }
 
   /** Выполнить DDL (CREATE/ALTER TABLE) для редактора таблиц; возвращает ошибку или null */
   async function executeDdl(sql: string, port: number): Promise<string | null> {
     // Защита от параллельных DDL — если сервер занят, игнорируем
-    if (busy.value) return 'Server is busy, try again'
-    busy.value = true
+    if (busy.value > 0) return 'Server is busy, try again'
+    busy.value++
     try {
       if (!guid.value || !token.value) return 'Not authenticated'
       let idconn = lastIdconnect.value
@@ -655,7 +661,7 @@ export const useAppStore = defineStore('app', () => {
         return error.message || 'Failed to execute DDL'
       }
     } finally {
-      busy.value = false
+      busy.value--
     }
   }
 
@@ -880,6 +886,7 @@ export const useAppStore = defineStore('app', () => {
           return
         }
         // Успех
+        showSnackbar('Database created')
         await loadDBList()
       } catch (error: any) {
         showError(error.message || 'Failed to create database')
@@ -953,8 +960,11 @@ export const useAppStore = defineStore('app', () => {
 
   /** Отправить запрос на открытие БД (cmd:1) с закрытием формы */
   async function submitOpenDatabase(name: string, port: number, path: string): Promise<void> {
-    if (busy.value) return
-    busy.value = true
+    if (busy.value > 0) {
+      showSnackbar('Another operation is in progress. Please wait.', 'warning')
+      return
+    }
+    busy.value++
     loading.value = true
     try {
       const resp = await api.startDb(port, name, path, guid.value)
@@ -986,7 +996,7 @@ export const useAppStore = defineStore('app', () => {
       showError(error.message || 'Failed to open database')
     } finally {
       loading.value = false
-      busy.value = false
+      busy.value--
     }
   }
 
@@ -1038,8 +1048,11 @@ export const useAppStore = defineStore('app', () => {
     const pd = portDialog.value
     const dbname = pd.dbname.trim()
     if (!dbname || port <= 0 || port > 65535) return
-    if (busy.value) return
-    busy.value = true
+    if (busy.value > 0) {
+      showSnackbar('Another operation is in progress. Please wait.', 'warning')
+      return
+    }
+    busy.value++
     loading.value = true
     try {
       const resp = await api.startDb(port, dbname, pd.dbpath, guid.value)
@@ -1072,7 +1085,7 @@ export const useAppStore = defineStore('app', () => {
       showError(error.message || 'Failed to open database')
     } finally {
       loading.value = false
-      busy.value = false
+      busy.value--
     }
   }
 
@@ -1080,16 +1093,11 @@ export const useAppStore = defineStore('app', () => {
   function openBackupDialog(db: { port: number; dbname: string; dbpath: string } | null): void {
     if (!db) return
     setActiveDb(db.port)
-    // Поддержка обоих форматов: Database (dbname) и MenuNode (name)
     const dbname = (db as any).dbname || (db as any).name || ''
     backupDbRef = { port: db.port, dbname, dbpath: db.dbpath || '' }
-    // Автогенерация пути: dbpath (data→bak) + имя БД + дата
-    let path = db.dbpath || ''
-    if (path.endsWith('data')) {
-      path = path.slice(0, -4) + 'bak'
-    }
+    // Сгенерированный путь: только имя файла (без dbpath), как в старом проекте
     const fileName = `${dbname}.${formatBackupDate(new Date())}`
-    const suggested = path ? `${path}\\${fileName}` : `\\${fileName}`
+    const suggested = `\\${fileName}`
     backupDialog.value = { show: true, dbpath: suggested, error: '' }
   }
 
@@ -1113,8 +1121,11 @@ export const useAppStore = defineStore('app', () => {
     const db = backupDbRef
     const path = backuppath
     dlg.show = false
-    if (busy.value) return
-    busy.value = true
+    if (busy.value > 0) {
+      showSnackbar('Another operation is in progress. Please wait.', 'warning')
+      return
+    }
+    busy.value++
     loading.value = true
     try {
       const resp = await api.backupDb(db.port, db.dbname, db.dbpath, path, guid.value)
@@ -1132,7 +1143,7 @@ export const useAppStore = defineStore('app', () => {
       showError(error.message || 'Failed to backup database')
     } finally {
       loading.value = false
-      busy.value = false
+      busy.value--
     }
   }
 
@@ -1179,8 +1190,11 @@ export const useAppStore = defineStore('app', () => {
     const { port, dbname, dbpath, backuppath } = pendingRestoreData
     pendingRestoreData = null
     restoreDialog.value.show = false
-    if (busy.value) return
-    busy.value = true
+    if (busy.value > 0) {
+      showSnackbar('Another operation is in progress. Please wait.', 'warning')
+      return
+    }
+    busy.value++
     loading.value = true
     try {
       const resp = await api.restoreDb(port, dbname, dbpath, backuppath, guid.value)
@@ -1205,7 +1219,7 @@ export const useAppStore = defineStore('app', () => {
       showError(error.message || 'Failed to restore database')
     } finally {
       loading.value = false
-      busy.value = false
+      busy.value--
     }
   }
 

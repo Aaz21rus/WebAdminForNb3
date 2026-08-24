@@ -8,3 +8,5 @@ Thumbs.db
 .refact/
 .vscode/
 *.code-workspace
+www/
+www.zip
