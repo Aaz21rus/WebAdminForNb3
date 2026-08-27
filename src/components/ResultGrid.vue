@@ -5,6 +5,7 @@ import { ModuleRegistry } from 'ag-grid-community'
 import { InfiniteRowModelModule } from 'ag-grid-community'
 import { CellStyleModule } from 'ag-grid-community'
 import 'ag-grid-community/styles/ag-theme-alpine.css'
+import { BASE_URL } from '@/api/client'
 
 ModuleRegistry.registerModules([InfiniteRowModelModule, CellStyleModule])
 
@@ -65,7 +66,7 @@ function makeDataSource(idx: number): any {
         try {
           const { default: axios } = await import('axios')
           const res = await axios.get(
-            `http://127.0.0.1:8008/api/data/result${props.idconnect}_${idx}` +
+            `${BASE_URL}/api/data/result${props.idconnect}_${idx}` +
               `?filterscount=0&groupscount=0&pagenum=0&pagesize=${size}` +
               `&recordstartindex=${startRow}&recordendindex=${endRow}&_=${Date.now()}`,
           )
@@ -187,7 +188,7 @@ async function exportToExcel() {
   try {
     const { default: axios } = await import('axios')
     const res = await axios.get(
-      `http://127.0.0.1:8008/api/data/result${idconnect}_${idx}` +
+      `${BASE_URL}/api/data/result${idconnect}_${idx}` +
         `?filterscount=0&groupscount=0&pagenum=0&pagesize=10000` +
         `&recordstartindex=0&recordendindex=10000&_=${Date.now()}`,
     )

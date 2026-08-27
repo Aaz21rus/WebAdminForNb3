@@ -3,9 +3,8 @@ import axios from 'axios'
 import type { LoginResponse, DBListResponse, TablesResponse, IdConnectResponse, CreateDbResponse, BackupResponse, RestoreResponse } from '@/types'
 import { useAppStore } from '@/stores/app'
 
-/** Базовый URL API */
-const BASE_URL = 'http://127.0.0.1:8008'
-// const BASE_URL = ''
+/** Базовый URL API (из .env.development / .env.production через Vite) */
+export const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? ''
 
 /** Счётчик активных запросов к API (для индикатора загрузки) */
 export const pendingRequests = ref(0)
