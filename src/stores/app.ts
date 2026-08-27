@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import * as api from '@/api/client'
 import type { DBListResponse, MenuNode, Table } from '@/types'
 import { buildCreateTableScript } from '@/utils/tableTypes'
+import { validatePath, normalizePath } from '@/utils/pathValidation'
 
 export const useAppStore = defineStore('app', () => {
   const router = useRouter()
@@ -91,16 +92,22 @@ export const useAppStore = defineStore('app', () => {
       busy.value--
     }
   }
-  const backupDialog = ref<{ show: boolean; dbpath: string; error: string }>({
-    show: false, dbpath: '', error: '',
+  const backupDialog = ref<{ show: boolean; dbpath: string; error: string; warning: string }>({
+    show: false, dbpath: '', error: '', warning: '',
   })
 
   // Restore database
-  const restoreDialog = ref<{ show: boolean; backuppath: string; error: string }>({
-    show: false, backuppath: '', error: '',
+  const restoreDialog = ref<{ show: boolean; backuppath: string; error: string; warning: string }>({
+    show: false, backuppath: '', error: '', warning: '',
   })
   /** Подтверждение restore (разрушительная операция) */
   const restoreConfirm = ref<{ show: boolean; message: string }>({ show: false, message: '' })
+  /** Подтверждение отправки backup при warning по пути */
+  const backupWarningConfirm = ref<{ show: boolean; message: string }>({ show: false, message: '' })
+  let backupWarningAccepted = false
+  /** Подтверждение отправки restore при warning по пути */
+  const restoreWarningConfirm = ref<{ show: boolean; message: string }>({ show: false, message: '' })
+  let restoreWarningAccepted = false
   /** Данные restore, ожидающие подтверждения */
   let pendingRestoreData: { port: number; dbname: string; dbpath: string; backuppath: string } | null = null
   /** Текущая БД для restore */
@@ -854,9 +861,15 @@ export const useAppStore = defineStore('app', () => {
       return
     }
     dlg.error = ''
+    // Валидация пути (формат, общий для Windows/Linux; существование проверит сервер)
+    const pathCheck = validatePath(dlg.dbpath.trim(), { required: false, fieldName: 'Path' })
+    if (pathCheck.error) {
+      dlg.error = pathCheck.error
+      return
+    }
     // Валидация прошла — закрываем форму создания БД и отправляем запрос
     const port = dlg.port
-    const dbpath = dlg.dbpath
+    const dbpath = normalizePath(dlg.dbpath.trim())
     dlg.show = false
     await runExclusive(async () => {
       loading.value = true
@@ -1016,9 +1029,15 @@ export const useAppStore = defineStore('app', () => {
       return
     }
     dlg.error = ''
+    // Валидация пути (формат, общий для Windows/Linux; существование проверит сервер)
+    const pathCheck = validatePath(dlg.dbpath.trim(), { required: true, fieldName: 'Path' })
+    if (pathCheck.error) {
+      dlg.error = pathCheck.error
+      return
+    }
     // Снапшот значений до закрытия формы
     const port = dlg.port
-    const path = dlg.dbpath
+    const path = normalizePath(dlg.dbpath.trim())
     // Проверка пути: если заканчивается именем БД — предупреждаем
     if (endsWithName(path, trimmedName)) {
       pendingOpenData = { name: trimmedName, port, path }
@@ -1098,7 +1117,9 @@ export const useAppStore = defineStore('app', () => {
     // Сгенерированный путь: только имя файла (без dbpath), как в старом проекте
     const fileName = `${dbname}.${formatBackupDate(new Date())}`
     const suggested = `\\${fileName}`
-    backupDialog.value = { show: true, dbpath: suggested, error: '' }
+    backupDialog.value = { show: true, dbpath: suggested, error: '', warning: '' }
+    backupWarningAccepted = false
+    backupWarningConfirm.value = { show: false, message: '' }
   }
 
   function closeBackupDialog(): void {
@@ -1110,6 +1131,18 @@ export const useAppStore = defineStore('app', () => {
     const backuppath = dlg.dbpath.trim()
     if (!backuppath) {
       dlg.error = 'Enter backup path'
+      return
+    }
+    const pathCheck = validatePath(backuppath, { required: true, fieldName: 'Backup path' })
+    if (pathCheck.error) {
+      dlg.error = pathCheck.error
+      dlg.warning = ''
+      return
+    }
+    dlg.warning = pathCheck.warning
+    if (pathCheck.warning && !backupWarningAccepted) {
+      // Показываем модалку подтверждения — НЕ отправляем
+      backupWarningConfirm.value = { show: true, message: pathCheck.warning }
       return
     }
     if (!backupDbRef) {
@@ -1147,13 +1180,28 @@ export const useAppStore = defineStore('app', () => {
     }
   }
 
+  /** Пользователь подтвердил отправку backup, несмотря на warning */
+  function confirmBackupWithWarning(): void {
+    backupWarningConfirm.value.show = false
+    backupWarningAccepted = true
+    void backupDatabase()
+  }
+
+  /** Пользователь отменил backup из-за warning */
+  function cancelBackupWarning(): void {
+    backupWarningConfirm.value.show = false
+    backupWarningAccepted = false
+  }
+
   // Restore database (cmd:6)
   function openRestoreDialog(db: { port: number; dbname: string; dbpath: string } | null): void {
     if (!db) return
     setActiveDb(db.port)
     const dbname = (db as any).dbname || (db as any).name || ''
     restoreDbRef = { port: db.port, dbname, dbpath: db.dbpath || '' }
-    restoreDialog.value = { show: true, backuppath: '', error: '' }
+    restoreDialog.value = { show: true, backuppath: '', error: '', warning: '' }
+    restoreWarningAccepted = false
+    restoreWarningConfirm.value = { show: false, message: '' }
     restoreConfirm.value = { show: false, message: '' }
     pendingRestoreData = null
   }
@@ -1167,6 +1215,22 @@ export const useAppStore = defineStore('app', () => {
     const backuppath = dlg.backuppath.trim()
     if (!backuppath) {
       dlg.error = 'You should provide backup path'
+      return
+    }
+    const pathCheck = validatePath(backuppath, {
+      required: true,
+      requireBackupExt: true,
+      fieldName: 'Backup path',
+    })
+    if (pathCheck.error) {
+      dlg.error = pathCheck.error
+      dlg.warning = ''
+      return
+    }
+    dlg.warning = pathCheck.warning
+    if (pathCheck.warning && !restoreWarningAccepted) {
+      // Показываем модалку подтверждения — НЕ отправляем
+      restoreWarningConfirm.value = { show: true, message: pathCheck.warning }
       return
     }
     if (!restoreDbRef) {
@@ -1221,6 +1285,19 @@ export const useAppStore = defineStore('app', () => {
       loading.value = false
       busy.value--
     }
+  }
+
+  /** Пользователь подтвердил отправку restore, несмотря на warning */
+  function confirmRestoreWithWarning(): void {
+    restoreWarningConfirm.value.show = false
+    restoreWarningAccepted = true
+    void restoreDatabase()
+  }
+
+  /** Пользователь отменил restore из-за warning */
+  function cancelRestoreWarning(): void {
+    restoreWarningConfirm.value.show = false
+    restoreWarningAccepted = false
   }
 
   // Database info / Contacts
@@ -1341,12 +1418,18 @@ export const useAppStore = defineStore('app', () => {
     openBackupDialog,
     closeBackupDialog,
     backupDatabase,
+    backupWarningConfirm,
+    confirmBackupWithWarning,
+    cancelBackupWarning,
     restoreDialog,
     restoreConfirm,
     openRestoreDialog,
     closeRestoreDialog,
     restoreDatabase,
     confirmRestore,
+    restoreWarningConfirm,
+    confirmRestoreWithWarning,
+    cancelRestoreWarning,
     infoDialog,
     contactsDialog,
     openInfoDialog,

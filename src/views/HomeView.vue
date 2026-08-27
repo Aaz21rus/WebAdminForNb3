@@ -188,7 +188,7 @@
             </div>
             <div class="statusbar" :class="{ 'dark-bg': store.dark }">
               <span class="statusbar-right" :class="{ 'dark-text': store.dark }"
-                >NBAdmin: 8.0.62{{
+                >NBAdmin: 8.0.63{{
                   store.serverVersion ? ', NitrosBase: ' + store.serverVersion : ''
                 }}</span
               >
@@ -346,6 +346,17 @@
       </v-card>
     </v-dialog>
 
+    <v-dialog v-model="store.backupWarningConfirm.show" max-width="420">
+      <v-card>
+        <v-card-title>Path warning</v-card-title>
+        <v-card-text>{{ store.backupWarningConfirm.message }}</v-card-text>
+        <v-card-actions>
+          <v-btn @click="store.cancelBackupWarning()">Cancel</v-btn>
+          <v-btn color="warning" @click="store.confirmBackupWithWarning()">Send anyway</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
+
     <v-dialog v-model="store.restoreDialog.show" max-width="420">
       <v-card>
         <v-card-title class="dialog-title">Restore...</v-card-title>
@@ -374,6 +385,17 @@
             @click="store.restoreDatabase()"
             >Restore</v-btn
           >
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
+
+    <v-dialog v-model="store.restoreWarningConfirm.show" max-width="420">
+      <v-card>
+        <v-card-title>Path warning</v-card-title>
+        <v-card-text>{{ store.restoreWarningConfirm.message }}</v-card-text>
+        <v-card-actions>
+          <v-btn @click="store.cancelRestoreWarning()">Cancel</v-btn>
+          <v-btn color="warning" @click="store.confirmRestoreWithWarning()">Send anyway</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
