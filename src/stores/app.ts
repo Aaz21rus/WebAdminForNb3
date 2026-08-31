@@ -1239,7 +1239,6 @@ export const useAppStore = defineStore('app', () => {
     }
     const pathCheck = validatePath(backuppath, {
       required: true,
-      requireBackupExt: true,
       fieldName: 'Backup path',
     })
     if (pathCheck.error) {

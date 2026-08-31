@@ -24,9 +24,6 @@ const UNIX_ABS_PATH = /^\/(?!\/)/
 /** Путь вида \\server\share\... (Windows UNC) */
 const UNC_PATH = /^(\\\\|\/\/)[^\\/]+[\\/][^\\/]+/
 
-/** Расширение бэкапа (для Restore), если сервер требует .bak */
-const BACKUP_EXT = '.bak'
-
 export interface PathValidationResult {
   error: string
   warning: string
@@ -42,13 +39,11 @@ export function validatePath(
   opts: {
     /** Поле обязательно? (по умолчанию true) */
     required?: boolean
-    /** Требовать расширение .bak (для Restore)? */
-    requireBackupExt?: boolean
     /** Имя поля для сообщений об ошибке */
     fieldName?: string
   } = {},
 ): PathValidationResult {
-  const { required = true, requireBackupExt = false, fieldName = 'Path' } = opts
+  const { required = true, fieldName = 'Path' } = opts
   const result: PathValidationResult = { error: '', warning: '' }
 
   // 1. Не пусто
@@ -84,12 +79,6 @@ export function validatePath(
   // 6. Хвостовые разделители — убрать (возвращаем в warning, сервер сам решит)
   if (/[\\/]+$/.test(path)) {
     result.warning = result.warning || 'Path ends with a separator. It will be trimmed.'
-  }
-
-  // 7. Расширение .bak для Restore
-  if (requireBackupExt && !path.toLowerCase().endsWith(BACKUP_EXT)) {
-    result.error = `Backup file must have .bak extension`
-    return result
   }
 
   return result
