@@ -98,7 +98,8 @@ export interface AppTab {
 /** Ответ сервера: список БД cmd:7 */
 export interface DBListResponse {
   err?: number
-  list: { dbname: string; port: number; dbpath: string; run: boolean }[]
+  /** Сервер может не присылать dbname — его извлекают из dbpath (последний сегмент) */
+  list: { dbname?: string; port: number; dbpath: string; run: boolean }[]
   guid: string
   trial: boolean
   msg?: string

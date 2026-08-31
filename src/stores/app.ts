@@ -202,6 +202,22 @@ export const useAppStore = defineStore('app', () => {
   }
 
   // DB list
+
+  /** Извлечь имя БД из dbpath (последний сегмент пути, кроссплатформенно) */
+  function extractDbName(dbpath: string): string {
+    if (!dbpath) return ''
+    const clean = dbpath.replace(/[\\/]+$/, '')
+    const segs = clean.split(/[\\/]/)
+    return segs[segs.length - 1] || ''
+  }
+
+  /** Объединить папку с именем БД в полный dbpath (сервер берёт имя из пути) */
+  function joinDbPath(dbpath: string, dbname: string): string {
+    const clean = dbpath.replace(/[\\/]+$/, '')
+    const sep = clean.includes('/') ? '/' : '\\'
+    return clean ? `${clean}${sep}${dbname}` : dbname
+  }
+
   async function loadDBList(): Promise<void> {
     if (!token.value) return
     loading.value = true
@@ -210,7 +226,11 @@ export const useAppStore = defineStore('app', () => {
       if (response.err) return
       guid.value = response.guid
       trial.value = response.trial
-      dblist.value = response.list
+      // Сервер может не присылать dbname — извлекаем его из dbpath (последний сегмент)
+      dblist.value = response.list.map((db) => ({
+        ...db,
+        dbname: db.dbname || extractDbName(db.dbpath),
+      }))
       // Схема БД могла измениться на сервере (restore, внешние изменения, SQL)
       // Сбрасываем кэш таблиц/индексов — при следующем клике по БД подтянется свежая схема (cmd:8)
       for (const k of Object.keys(rawTablesByPort)) delete rawTablesByPort[Number(k)]
@@ -225,7 +245,7 @@ export const useAppStore = defineStore('app', () => {
 
   function buildMenuStructure(): void {
     menuList.value = dblist.value.map((db) => ({
-      name: db.dbname,
+      name: db.dbname || '',
       y: 1,
       expanded: false,
       type: 'lvl1' as const,
@@ -677,7 +697,7 @@ export const useAppStore = defineStore('app', () => {
       const db = dblist.value.find((d) => d.port === port)
       if (!db) return
       try {
-        const resp = await api.stopDb(port, db.dbname, db.dbpath, guid.value)
+        const resp = await api.stopDb(port, db.dbname || '', db.dbpath, guid.value)
         if (resp.err) return
         await loadDBList()
       } catch {}
@@ -715,13 +735,13 @@ export const useAppStore = defineStore('app', () => {
       }
       if (!db) return
       try {
-        const resp = await api.startDb(port, db.dbname, db.dbpath, guid.value)
+        const resp = await api.startDb(port, db.dbname || '', db.dbpath, guid.value)
         if (resp.err) {
           if (resp.err === 2) {
             portDialog.value = {
               show: true,
               port,
-              dbname: db.dbname,
+              dbname: db.dbname || '',
               dbpath: db.dbpath,
               action: 'start',
             }
@@ -756,7 +776,7 @@ export const useAppStore = defineStore('app', () => {
       const db = dblist.value.find((d) => d.port === port)
       if (!db) return
       try {
-        const resp = await api.deleteDb(port, db.dbname, db.dbpath, guid.value, token.value!)
+        const resp = await api.deleteDb(port, db.dbname || '', db.dbpath, guid.value, token.value!)
         if (resp.err) {
           if (resp.err === 401) {
             handleUnauthorized()
@@ -874,7 +894,7 @@ export const useAppStore = defineStore('app', () => {
     await runExclusive(async () => {
       loading.value = true
       try {
-        const resp = await api.createDb(port, trimmedName, dbpath, guid.value)
+        const resp = await api.createDb(port, trimmedName, joinDbPath(dbpath, trimmedName), guid.value)
         if (resp.err) {
           if (resp.err === 301) {
             showError('Administrative server restarted')
@@ -917,7 +937,7 @@ export const useAppStore = defineStore('app', () => {
     await runExclusive(async () => {
       loading.value = true
       try {
-        const resp = await api.createDb(port, dbname, pd.dbpath, guid.value)
+        const resp = await api.createDb(port, dbname, joinDbPath(pd.dbpath, dbname), guid.value)
         if (resp.err) {
           if (resp.err === 301) {
             showError('Administrative server restarted')

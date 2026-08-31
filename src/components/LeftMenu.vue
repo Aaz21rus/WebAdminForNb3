@@ -634,7 +634,10 @@ function clicCtxMenu(item: string) {
       // lvl4 (Indices) — создать индекс для таблицы
       if (el.type === 'lvl4' && el._rawTable?.tablename && el._rawTable._parentPort) {
         const db = store.dblist.find((d) => d.port === el._rawTable._parentPort) || null
-        store.openCreateIndexTab(db, el._rawTable.tablename)
+        store.openCreateIndexTab(
+          db ? { ...db, dbname: db.dbname || '' } : null,
+          el._rawTable.tablename,
+        )
       }
       break
     case 'Modify structure':

@@ -2,6 +2,7 @@ import { ref } from 'vue'
 import axios from 'axios'
 import type { LoginResponse, DBListResponse, TablesResponse, IdConnectResponse, CreateDbResponse, BackupResponse, RestoreResponse } from '@/types'
 import { useAppStore } from '@/stores/app'
+import { CMD, API_ENDPOINT, SQL_ENDPOINT, AUTH_ENDPOINT } from '@/api/config'
 
 /** Базовый URL API (из .env.development / .env.production через Vite) */
 export const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? ''
@@ -17,6 +18,16 @@ const apiClient = axios.create({
     'Content-Type': 'application/json',
   },
 })
+
+/** POST на админ-эндпоинт /jsonapi с номером команды */
+function apiPost<T = any>(cmd: number, data: Record<string, any>): Promise<{ data: T }> {
+  return apiClient.post(API_ENDPOINT, { cmd, ...data })
+}
+
+/** POST на SQL-эндпоинт /sqlapi с номером команды */
+function sqlPost<T = any>(cmd: number, data: Record<string, any>): Promise<{ data: T }> {
+  return apiClient.post(SQL_ENDPOINT, { cmd, ...data })
+}
 
 /** Увеличиваем счётчик перед каждым запросом */
 apiClient.interceptors.request.use((config) => {
@@ -76,87 +87,88 @@ apiClient.interceptors.response.use(
   },
 )
 
-/** Авторизация cmd:17 */
+/** Авторизация (/auth/login) */
 export async function login(login: string, password: string): Promise<LoginResponse> {
-  const { data } = await apiClient.post('/api3', { cmd: 17, login, password })
+  const { data } = await apiClient.post(AUTH_ENDPOINT, { login, password })
   return data
 }
 
-/** Список БД cmd:7 */
+/** Список БД cmd:65 (GETDBLIST) */
 export async function loadDBList(token: string): Promise<DBListResponse> {
-  const { data } = await apiClient.post('/api3', { cmd: 7, token })
+  const { data } = await apiPost<DBListResponse>(CMD.GETDBLIST, { token })
   return data
 }
 
-/** Загрузить схему БД cmd:8 */
+/** Загрузить схему БД cmd:64 (GETDBSCHEMA) */
 export async function loadTables(
   port: number,
   guid: string,
   token: string,
 ): Promise<TablesResponse> {
-  const { data } = await apiClient.post('/api3', { cmd: 8, guid, port, sql: '', token })
+  const { data } = await sqlPost<TablesResponse>(CMD.GETDBSCHEMA, { guid, port, sql: '', token })
   return data
 }
 
-/** Создать idconnect cmd:11 */
+/** Создать idconnect cmd:66 (GET_IDCONNECT) */
 export async function createIdconnect(guid: string, token: string): Promise<IdConnectResponse> {
-  const { data } = await apiClient.post('/api3', { cmd: 11, guid, token })
+  const { data } = await apiPost<IdConnectResponse>(CMD.GET_IDCONNECT, { guid, token })
   return data
 }
 
-/** Выполнить SQL cmd:15 */
+/** Выполнить SQL cmd:96 (EXEC_SQL, /sqlapi) */
 export async function executeSQL(
   port: number, sql: string, idconnect: number, guid: string, token: string, queryNumber: number,
 ): Promise<any> {
-  const { data } = await apiClient.post('/api3', { cmd: 15, port, sql, idconnect, guid, token, queryNumber })
+  const { data } = await sqlPost(CMD.EXEC_SQL, { port, sql, idconnect, guid, token, queryNumber })
   return data
 }
 
-/** Проверить статус запроса cmd:16 */
+/** Проверить статус запроса cmd:97 (CHECK_STATUS, /sqlapi) */
 export async function checkStatus(
   idconnect: number, guid: string, token: string, queryNumber: number,
 ): Promise<any> {
-  const { data } = await apiClient.post('/api3', { cmd: 16, idconnect, guid, token, queryNumber })
+  const { data } = await sqlPost(CMD.CHECK_STATUS, { idconnect, guid, token, queryNumber })
   return data
 }
 
-/** Отменить запрос cmd:12 */
+/** Отменить запрос cmd:12 (TODO: уточнить номер) */
 export async function cancelRequest(
   idconnect: number, guid: string, token: string, queryNumber: number,
 ): Promise<any> {
-  const { data } = await apiClient.post('/api3', { cmd: 12, idconnect, guid, token, queryNumber })
+  // TODO: уточнить новый номер команды отмены запроса (12 -> ?)
+  const { data } = await apiPost(CMD.NONE, { idconnect, guid, token, queryNumber })
   return data
 }
 
-/** Остановить БД cmd:4 */
+/** Остановить БД cmd:35 (CLOSE) */
 export async function stopDb(port: number, dbname: string, dbpath: string, guid: string): Promise<any> {
-  const { data } = await apiClient.post('/api3', { cmd: 4, port, dbname, dbpath, guid })
+  const { data } = await apiPost(CMD.CLOSE, { port, dbname, dbpath, guid })
   return data
 }
 
-/** Запустить БД cmd:1 */
+/** Запустить БД cmd:32 (OPEN) */
 export async function startDb(port: number, dbname: string, dbpath: string, guid: string): Promise<any> {
-  const { data } = await apiClient.post('/api3', { cmd: 1, port, dbname, dbpath, guid })
+  const { data } = await apiPost(CMD.OPEN, { port, dbname, dbpath, guid })
   return data
 }
 
-/** Удалить БД cmd:10 */
+/** Удалить БД cmd:38 (DELETE) */
 export async function deleteDb(port: number, dbname: string, dbpath: string, guid: string, token: string): Promise<any> {
-  const { data } = await apiClient.post('/api3', { cmd: 10, port, dbname, dbpath, guid, token })
+  const { data } = await apiPost(CMD.DELETE, { port, dbname, dbpath, guid, token })
   return data
 }
-/** Создать БД cmd:3 */
+/** Создать БД cmd:34 (CREATE) */
 export async function createDb(
   port: number,
   dbname: string,
   dbpath: string,
   guid: string,
 ): Promise<CreateDbResponse> {
-  const { data } = await apiClient.post('/api3', { cmd: 3, port, dbname, dbpath, guid })
+  const { data } = await apiPost<CreateDbResponse>(CMD.CREATE, { port, dbname, dbpath, guid })
   return data
 }
 
-/** Бэкап БД cmd:5 */
+/** Бэкап БД cmd:36 (BACKUP) */
 export async function backupDb(
   port: number,
   dbname: string,
@@ -164,11 +176,11 @@ export async function backupDb(
   backuppath: string,
   guid: string,
 ): Promise<BackupResponse> {
-  const { data } = await apiClient.post('/api3', { cmd: 5, port, dbname, dbpath, backuppath, guid })
+  const { data } = await apiPost<BackupResponse>(CMD.BACKUP, { port, dbname, dbpath, backuppath, guid })
   return data
 }
 
-/** Восстановление БД cmd:6 */
+/** Восстановление БД cmd:37 (RESTORE) */
 export async function restoreDb(
   port: number,
   dbname: string,
@@ -176,7 +188,7 @@ export async function restoreDb(
   backuppath: string,
   guid: string,
 ): Promise<RestoreResponse> {
-  const { data } = await apiClient.post('/api3', { cmd: 6, port, dbname, dbpath, backuppath, guid })
+  const { data } = await apiPost<RestoreResponse>(CMD.RESTORE, { port, dbname, dbpath, backuppath, guid })
   return data
 }
 
@@ -185,7 +197,7 @@ export async function closeIdconnect(
   guid: string,
   token: string,
 ): Promise<{ err?: number }> {
-  const { data } = await apiClient.post('/api3', { cmd: 14, nums, guid, token })
+  const { data } = await apiPost(CMD.CLOSECONNECTION, { nums, guid, token })
   return data
 }
 
