@@ -581,13 +581,17 @@ onMounted(async () => {
     }
   }
   window.addEventListener('keydown', onKeydown)
+  window.addEventListener('beforeunload', closeAllIdconnects)
 })
 
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKeydown)
+  window.removeEventListener('beforeunload', closeAllIdconnects)
 })
 
 function closeAllIdconnects() {
+  // После logout не сохраняем вкладки: они уже очищены в store.
+  if (!store.token) return
   // Сохраняем вкладки перед закрытием/обновлением (как в старом)
   store.saveTabsToStorage()
   const ids = store.tabs.map((t: any) => t.idconnect).filter((id: any) => id !== null) as number[]
@@ -597,7 +601,6 @@ function closeAllIdconnects() {
     })
   }
 }
-window.addEventListener('beforeunload', closeAllIdconnects)
 </script>
 
 <style>

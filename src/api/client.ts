@@ -2,17 +2,21 @@ import { ref } from 'vue'
 import axios from 'axios'
 import type { LoginResponse, DBListResponse, TablesResponse, IdConnectResponse, CreateDbResponse, BackupResponse, RestoreResponse } from '@/types'
 import { useAppStore } from '@/stores/app'
-import { CMD, API_ENDPOINT, SQL_ENDPOINT, AUTH_ENDPOINT } from '@/api/config'
-
-/** Базовый URL API (из .env.development / .env.production через Vite) */
-export const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? ''
+import { getStoredToken } from '@/utils/appStorage'
+import {
+  API_BASE_URL,
+  CMD,
+  API_ENDPOINT,
+  SQL_ENDPOINT,
+  AUTH_ENDPOINT,
+} from '@/api/config'
 
 /** Счётчик активных запросов к API (для индикатора загрузки) */
 export const pendingRequests = ref(0)
 
-/** Создаём axios instance */
+/** Создаём axios instance с учётом runtime-конфига API */
 const apiClient = axios.create({
-  baseURL: BASE_URL,
+  baseURL: API_BASE_URL,
   timeout: 60000,
   headers: {
     'Content-Type': 'application/json',
@@ -31,6 +35,15 @@ function sqlPost<T = any>(cmd: number, data: Record<string, any>): Promise<{ dat
 
 /** Увеличиваем счётчик перед каждым запросом */
 apiClient.interceptors.request.use((config) => {
+  // Bearer-токен: единая точка, чтобы его получали и /jsonapi, и /sqlapi,
+  // и /apidata. Для логина/первичной настройки заголовок не нужен.
+  const url = config.url || ''
+  if (!url.startsWith(AUTH_ENDPOINT) && !url.startsWith('/auth/setup')) {
+    const token = getStoredToken()
+    if (token)
+      config.headers.Authorization = `Bearer ${token}`
+  }
+
   // Не считаем авторизацию
   const data = typeof config.data === 'string' ? JSON.parse(config.data) : config.data
   if (data && data.cmd === 17) {
@@ -73,6 +86,12 @@ apiClient.interceptors.response.use(
         pendingRequests.value--
       }
     } catch {}
+    // Сервер отдаёт 401/403 ещё и HTTP-статусом (middleware).
+    if (error.response?.status === 401) {
+      const store = useAppStore()
+      store.handleUnauthorized()
+      return Promise.reject(error)
+    }
     if (!isCmd14) {
       const store = useAppStore()
       if (error.message === 'Network Error') {
@@ -90,6 +109,18 @@ apiClient.interceptors.response.use(
 /** Авторизация (/auth/login) */
 export async function login(login: string, password: string): Promise<LoginResponse> {
   const { data } = await apiClient.post(AUTH_ENDPOINT, { login, password })
+  return data
+}
+
+/** Текущий пользователь (/auth/me) */
+export async function me(): Promise<any> {
+  const { data } = await apiClient.get('/auth/me')
+  return data
+}
+
+/** Выход (/auth/logout) */
+export async function logout(): Promise<any> {
+  const { data } = await apiClient.post('/auth/logout', {})
   return data
 }
 

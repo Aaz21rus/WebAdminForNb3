@@ -5,11 +5,20 @@ import * as api from '@/api/client'
 import type { DBListResponse, MenuNode, Table } from '@/types'
 import { buildCreateTableScript } from '@/utils/tableTypes'
 import { validatePath, normalizePath } from '@/utils/pathValidation'
+import {
+  getStoredToken,
+  setStoredToken,
+  clearStoredToken,
+  savePersistedTabs,
+  loadPersistedTabs,
+  clearPersistedTabs,
+} from '@/utils/appStorage'
+import type { PersistedTabsState } from '@/utils/appStorage'
 
 export const useAppStore = defineStore('app', () => {
   const router = useRouter()
 
-  const token = ref<string | null>(sessionStorage.getItem('authToken'))
+  const token = ref<string | null>(getStoredToken())
   const guid = ref<string>('')
   const dblist = ref<DBListResponse['list']>([])
   const trial = ref<boolean>(false)
@@ -165,6 +174,8 @@ export const useAppStore = defineStore('app', () => {
     table?: string | null
   }
   let tabIdCounter = 1
+  /** Флаг: вкладки уже восстанавливались в этой загрузке приложения */
+  let tabsRestored = false
   const tabs = ref<TabItem[]>([
     {
       id: 0,
@@ -188,7 +199,7 @@ export const useAppStore = defineStore('app', () => {
       if (response.err > 0) return response.msg || 'Login failed'
       if (response.token) {
         token.value = response.token
-        sessionStorage.setItem('authToken', response.token)
+        setStoredToken(response.token)
       }
       return null
     } catch (error: any) {
@@ -383,80 +394,73 @@ export const useAppStore = defineStore('app', () => {
     }
   }
 
-  // === Сохранение/восстановление вкладок (sessionStorage, как в старом) ===
-  const TABS_STORAGE_KEY = 'webadmin_tabs'
+  // === Сохранение/восстановление вкладок (sessionStorage, namespaced keys) ===
+
+  function buildPersistedTabsState(): PersistedTabsState {
+    return {
+      version: 1,
+      tabs: tabs.value
+        .filter((t) => t.type === 'query')
+        .map((t) => ({
+          id: t.id,
+          name: t.name,
+          type: 'query' as const,
+          query: t.query,
+          error: t.error,
+          status: t.status,
+          db: t.db
+            ? { port: t.db.port, dbname: t.db.dbname, dbpath: t.db.dbpath }
+            : undefined,
+          table: t.table ?? null,
+        })),
+      activeTabId: activeTab.value?.id ?? tabs.value[0]?.id ?? 0,
+      maxId: tabIdCounter,
+    }
+  }
 
   /** Сохранить вкладки при закрытии/обновлении браузера (beforeunload) */
   function saveTabsToStorage(): void {
-    try {
-      sessionStorage.setItem(
-        TABS_STORAGE_KEY,
-        JSON.stringify({
-          tabs: tabs.value.map((t) => ({
-            id: t.id,
-            name: t.name,
-            type: t.type,
-            query: t.query,
-            resultMulti: t.resultMulti,
-            error: t.error,
-            status: t.status,
-            db: t.db,
-            table: t.table,
-            // idconnect НЕ сохраняем — он невалиден после рефреша, пересоздаётся
-          })),
-          activeTabId: activeTab.value?.id ?? tabs.value[0]?.id ?? 0,
-          maxId: tabIdCounter,
-        }),
-      )
-    } catch {}
+    if (!savePersistedTabs(buildPersistedTabsState())) {
+      console.warn('[Store] Failed to persist tabs')
+    }
   }
 
   /** Восстановить вкладки после loadDBList (вызывается из HomeView) */
   function restoreTabs(): void {
-    let saved: { tabs: any[]; activeTabId: number; maxId: number } | null = null
-    try {
-      const raw = sessionStorage.getItem(TABS_STORAGE_KEY)
-      if (!raw) return
-      saved = JSON.parse(raw)
-    } catch {
-      return
-    }
-    if (!saved || !Array.isArray(saved.tabs) || saved.tabs.length === 0) return
+    if (tabsRestored) return
+    tabsRestored = true
 
-    // Синхронизируем счётчик id, чтобы новые вкладки не конфликтовали
-    if (saved.maxId && saved.maxId >= tabIdCounter) tabIdCounter = saved.maxId + 1
+    const saved = loadPersistedTabs()
+    if (!saved || saved.tabs.length === 0) return
 
-    // Восстанавливаем ТОЛЬКО query-вкладки (как в старом проекте).
-    // edit-table / edit-index — интерактивные сессии без сохранённого состояния
-    // (db/table устаревают после рефреша, изменения не сохраняются) — не восстанавливаем.
-    const queryTabs = saved.tabs.filter((t) => t.type !== 'edit-table' && t.type !== 'edit-index')
+    // Синхронизируем счётчик id, чтобы новые вкладки не конфликтовали.
+    // maxId — следующий свободный id.
+    tabIdCounter = Math.max(tabIdCounter, saved.maxId)
 
-    // Воссоздаём вкладки (с сохранёнными id, idconnect = null)
-    tabs.value = queryTabs.map((t) => ({
+    // loadPersistedTabs уже отфильтровал edit-table/edit-index и проверил поля.
+    tabs.value = saved.tabs.map((t) => ({
       id: t.id,
-      name: t.name || 'Query',
+      name: t.name,
       type: 'query',
-      query: t.query || '',
-      resultMulti: t.resultMulti || [],
-      error: t.error || '',
-      status: t.status || '',
+      query: t.query,
+      // Результаты запросов намеренно не сохраняются: это экономит квоту
+      // и не восстанавливает устаревшие данные.
+      resultMulti: [],
+      error: t.error,
+      status: t.status,
       idconnect: null,
       active: false,
       db: t.db,
       table: t.table,
     }))
 
-    // Ставим активной ту, что была активна на момент закрытия (если она восстановлена)
-    const activeId = saved.activeTabId
-    const active = tabs.value.find((t) => t.id === activeId)
+    // Ставим активной ту, что была активна на момент закрытия
+    const active = tabs.value.find((t) => t.id === saved.activeTabId)
     if (active) {
       active.active = true
     } else if (tabs.value[0]) {
       tabs.value[0].active = true
     }
-
-    // Очищаем, чтобы не восстановить повторно
-    sessionStorage.removeItem(TABS_STORAGE_KEY)
   }
 
   // Save / download query (как в старом: имя вкладки + .txt)
@@ -1351,13 +1355,21 @@ export const useAppStore = defineStore('app', () => {
     activeDb.value = dblist.value.find((db) => db.port === port) || null
   }
 
-  function logout(): void {
+  async function logout(): Promise<void> {
+    if (token.value) {
+      try {
+        await api.logout()
+      } catch {
+        // Сессия могла уже истечь — локальное состояние всё равно чистим.
+      }
+    }
     token.value = null
     guid.value = ''
     dblist.value = []
     menuList.value = []
     trial.value = false
-    sessionStorage.removeItem('authToken')
+    clearStoredToken()
+    clearPersistedTabs()
     router.push('/login')
   }
 

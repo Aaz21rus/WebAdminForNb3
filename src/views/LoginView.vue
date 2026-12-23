@@ -41,7 +41,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAppStore } from '@/stores/app'
 
@@ -67,24 +67,6 @@ async function handleLogin() {
     router.push('/home')
   }
 }
-
-// F2 — быстрый вход admin/admin
-function handleKeyDown(event: KeyboardEvent) {
-  if (event.key === 'F2') {
-    event.preventDefault()
-    store.login('admin', 'admin').then((error) => {
-      if (!error) router.push('/home')
-    })
-  }
-}
-
-onMounted(() => {
-  window.addEventListener('keydown', handleKeyDown)
-})
-
-onBeforeUnmount(() => {
-  window.removeEventListener('keydown', handleKeyDown)
-})
 </script>
 
 <style scoped>

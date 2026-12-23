@@ -42,6 +42,37 @@ export const CMD = {
   CHECK_STATUS: 97,
 } as const
 
+/**
+ * Базовый URL API.
+ *
+ * В production приоритет у runtime-конфига `window.__WEBADMIN_CONFIG__`
+ * (файл `config.js` рядом с index.html): один dist можно ставить в корень
+ * и в любой подкаталог, меняя только config.js.
+ *
+ * В development используется `.env.development` (`VITE_API_BASE_URL`),
+ * чтобы runtime-конфиг не перекрывал адрес локального API.
+ */
+const runtimeApiBase =
+  import.meta.env.PROD && typeof window !== 'undefined'
+    ? window.__WEBADMIN_CONFIG__?.apiBaseUrl
+    : undefined
+
+function normalizeApiBase(value: unknown): string {
+  if (typeof value !== 'string') return ''
+  const trimmed = value.trim()
+  return trimmed ? trimmed.replace(/\/+$/, '') : ''
+}
+
+export const API_BASE_URL = normalizeApiBase(
+  typeof runtimeApiBase === 'string' ? runtimeApiBase : import.meta.env.VITE_API_BASE_URL,
+)
+
+/** Собрать URL API с учётом базового пути (в т.ч. подкаталога). */
+export function apiUrl(path: string): string {
+  const normalizedPath = path.startsWith('/') ? path : `/${path}`
+  return `${API_BASE_URL}${normalizedPath}`
+}
+
 /** Эндпоинт админ-команд (OPEN..CLOSECONNECTION) */
 export const API_ENDPOINT = '/jsonapi'
 
